@@ -1,3 +1,4 @@
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Shapes;
 using MPHCore.Models;
 
@@ -102,7 +103,8 @@ public class OscillatorEditor : ContentView
             TextColor = Colors.White,
             TitleColor = Colors.Gray,
             WidthRequest = 100,
-            HeightRequest = 30,
+            HeightRequest = DeviceInfo.Platform == DevicePlatform.Android ? 48 : 30,
+            VerticalOptions = LayoutOptions.Center,
         };
         _waveformPicker.Items.Add("Sine");
         _waveformPicker.Items.Add("Square");

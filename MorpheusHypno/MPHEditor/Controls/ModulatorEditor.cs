@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Shapes;
 using MPHCore.Models;
 
@@ -122,7 +123,7 @@ public class ModulatorEditor : ContentView
             TextColor = Colors.White,
             TitleColor = Colors.Gray,
             WidthRequest = 90,
-            HeightRequest = 30,
+            HeightRequest = DeviceInfo.Platform == DevicePlatform.Android ? 48 : 30,
         };
         _modePicker.Items.Add("Static");
         _modePicker.Items.Add("Linear");
