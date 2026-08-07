@@ -131,6 +131,7 @@ public class OscillatorEditor : ContentView
             ValueIncrement = 1.0,
             ValueDisplayFormat = "F1",
             Title = "Freq",
+            WidthRequest = 290,
         };
 
         _brightnessEditor = new ModulatorEditor
@@ -141,6 +142,7 @@ public class OscillatorEditor : ContentView
             ValueDisplayFormat = "F1",
             ValueScale = 100.0,
             Title = "Bright",
+            WidthRequest = 290,
         };
 
         _dutyEditor = new ModulatorEditor
@@ -151,6 +153,7 @@ public class OscillatorEditor : ContentView
             ValueDisplayFormat = "F1",
             ValueScale = 100.0,
             Title = "Duty",
+            WidthRequest = 290,
         };
 
         _frequencyEditor.ModulatorChanged += (_, _) => OnOscillatorChanged();
@@ -256,6 +259,7 @@ public class OscillatorEditor : ContentView
             Padding = 4,
             BackgroundColor = Colors.Transparent,
             Content = grid,
+            WidthRequest = 1050,
         };
         Content = _border;
 

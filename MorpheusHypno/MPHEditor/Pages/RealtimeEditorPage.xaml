@@ -20,8 +20,11 @@
             <Button Text="Load Step" Command="{Binding LoadStepCommand}" />
             <Button Text="Save Step" Command="{Binding SaveStepCommand}" />
         </HorizontalStackLayout>
-        <ScrollView Grid.Row="1">
-            <controls:StepEditor Step="{Binding CurrentStep}" StepChangedCommand="{Binding UpdateStepCommand}" />
+        <ScrollView Grid.Row="1" HorizontalOptions="Start">
+            <HorizontalStackLayout HorizontalOptions="Start">
+                <controls:StepEditor Step="{Binding CurrentStep}" StepChangedCommand="{Binding UpdateStepCommand}"
+                                     HorizontalOptions="Start" />
+            </HorizontalStackLayout>
         </ScrollView>
     </Grid>
 </ContentPage>

@@ -212,3 +212,17 @@ Plan valide avec l'utilisateur (voir conversation Cascade pour details complets)
 - Le paste du modulateur s'effectue sur un **clone fige au moment du copy** (comportement presse-papier classique), pas sur les valeurs actuelles si la source a ete modifiee entre-temps.
 - Future amelioration discutee: commande de suppression de steps sauvegardes (deferred).
 - Build valide pour les deux cibles (`net10.0-android` et `net10.0-windows10.0.19041.0`).
+
+## Session 2026-08-07 (suite): Ajustements RealtimeEditor
+
+### Termine
+
+1. **Fix Play/Stop**:
+   - `MPHEditor/ViewModels/RealtimeEditorViewModel.cs`: dans `PlayAsync`, envoi explicite de `CurrentStep` et du brightness global **avant** la commande `PLAY`, pour que le firmware demarre depuis la step actuellement affichee (les modifications faites en mode Stop n'etaient pas prises en compte au Play).
+
+2. **Ajustements de layout RealtimeEditor**:
+   - `MPHEditor/Controls/OscillatorEditor.cs`: `WidthRequest = 290` sur `_frequencyEditor`, `_brightnessEditor`, `_dutyEditor` (taille max en mode LFO), `WidthRequest = 1050` sur le `Border`.
+   - `MPHEditor/Pages/RealtimeEditorPage.xaml`: alignement du `StepEditor` sur la gauche de la fenetre en l'entourant d'un `HorizontalStackLayout` dans le `ScrollView`.
+
+### Prochain gros travail
+- Page d'edition (sequence editor / step editor avance) - a planifier en prochaine session.
