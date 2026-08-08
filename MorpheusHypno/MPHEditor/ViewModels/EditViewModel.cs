@@ -383,7 +383,7 @@ public partial class EditViewModel : ObservableObject
         // TODO: implement random properties later
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task PlayPausePlayerAsync()
     {
         if (MphSequence is null) return;

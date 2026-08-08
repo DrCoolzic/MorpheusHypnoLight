@@ -3,10 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:pages="clr-namespace:MPHEditor.Pages"
              xmlns:controls="clr-namespace:MPHEditor.Controls"
+             xmlns:converters="clr-namespace:MPHEditor.Converters"
              xmlns:viewmodel="clr-namespace:MPHEditor.ViewModels"
              x:Class="MPHEditor.Pages.EditPage"
              x:DataType="viewmodel:EditViewModel"
              Title="Edit Sequence">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:PlayImageConverter x:Key="PlayImageConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
 
     <ScrollView>
         <VerticalStackLayout Padding="10" Spacing="10">
@@ -135,7 +142,7 @@
             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
 
                 <!-- Audio Icon and Duration -->
-                <Image Grid.Column="0" WidthRequest="50" HeightRequest="50"
+                <Image Grid.Column="0" WidthRequest="50" HeightRequest="40"
                            Source="{Binding SoundIcon}" />
                 <Label Grid.Column="1" Text="{Binding SoundDurationFormatted}" WidthRequest="50" VerticalOptions="Center"/>
 
