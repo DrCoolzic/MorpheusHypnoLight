@@ -58,7 +58,7 @@ public partial class EditViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(NumberOfSteps))]
     [NotifyPropertyChangedFor(nameof(CurrentStep))]
     [NotifyPropertyChangedFor(nameof(CurrentStepIndexDisplay))]
-    [NotifyPropertyChangedFor(nameof(CurrentStepDuration))]
+    [NotifyPropertyChangedFor(nameof(CurrentStepDurationText))]
     [NotifyPropertyChangedFor(nameof(CurrentStepPositionFormatted))]
     public partial Sequence? Sequence { get; set; }
 
@@ -113,7 +113,11 @@ public partial class EditViewModel : ObservableObject
 
     public Step? CurrentStep => Sequence?.Steps.ElementAtOrDefault(_currentStepIndex);
 
-    public TimeSpan CurrentStepDuration => TimeSpan.FromSeconds(CurrentStep?.DurationSeconds ?? 0);
+    public string CurrentStepDurationText
+    {
+        get => TimeSpan.FromSeconds(CurrentStep?.DurationSeconds ?? 0).ToString(@"mm\:ss");
+        set { /* parsed in ConfirmStepDurationChange */ }
+    }
 
     public string CurrentStepPositionFormatted
     {
@@ -178,7 +182,7 @@ public partial class EditViewModel : ObservableObject
 
             OnPropertyChanged(nameof(CurrentStepIndexDisplay));
             OnPropertyChanged(nameof(CurrentStep));
-            OnPropertyChanged(nameof(CurrentStepDuration));
+            OnPropertyChanged(nameof(CurrentStepDurationText));
             OnPropertyChanged(nameof(CurrentStepPositionFormatted));
             OnPropertyChanged(nameof(SequenceDurationFormatted));
             OnPropertyChanged(nameof(NumberOfSteps));
@@ -273,7 +277,7 @@ public partial class EditViewModel : ObservableObject
             OnPropertyChanged(nameof(NumberOfSteps));
             OnPropertyChanged(nameof(CurrentStep));
             OnPropertyChanged(nameof(CurrentStepIndexDisplay));
-            OnPropertyChanged(nameof(CurrentStepDuration));
+            OnPropertyChanged(nameof(CurrentStepDurationText));
             OnPropertyChanged(nameof(CurrentStepPositionFormatted));
             OnPropertyChanged(nameof(CanSave));
         }
@@ -312,7 +316,7 @@ public partial class EditViewModel : ObservableObject
         _currentStepIndex = Math.Clamp(index, 0, count - 1);
         OnPropertyChanged(nameof(CurrentStepIndexDisplay));
         OnPropertyChanged(nameof(CurrentStep));
-        OnPropertyChanged(nameof(CurrentStepDuration));
+        OnPropertyChanged(nameof(CurrentStepDurationText));
         OnPropertyChanged(nameof(CurrentStepPositionFormatted));
     }
 
@@ -398,9 +402,64 @@ public partial class EditViewModel : ObservableObject
             await _bleService.ConnectAsync();
     }
 
+    /// <summary>
+    /// Parses user input for step duration (accepts "ss" or "mm:ss") and applies it.
+    /// Updates the current step's DurationSeconds and refreshes the sequence duration display.
+    /// </summary>
     [RelayCommand]
-    private void ConfirmStepDurationChange()
+    private void ConfirmStepDurationChange(string? durationText)
     {
-        // TODO: implement step duration change confirmation later
+        if (MphSequence is null || Sequence is null || CurrentStep is null || string.IsNullOrWhiteSpace(durationText))
+            return;
+
+        double newDurationSeconds;
+
+        if (durationText.Contains(':'))
+        {
+            // Format mm:ss
+            var parts = durationText.Split(':');
+            if (parts.Length == 2
+                && int.TryParse(parts[0], out int minutes)
+                && int.TryParse(parts[1], out int seconds)
+                && minutes >= 0 && seconds >= 0 && seconds < 60)
+            {
+                newDurationSeconds = minutes * 60 + seconds;
+            }
+            else
+            {
+                _logger.LogWarning("Invalid duration format: {Input}", durationText);
+                OnPropertyChanged(nameof(CurrentStepDurationText));
+                return;
+            }
+        }
+        else if (double.TryParse(durationText, System.Globalization.NumberStyles.Any,
+                     System.Globalization.CultureInfo.InvariantCulture, out double totalSeconds))
+        {
+            newDurationSeconds = totalSeconds;
+        }
+        else
+        {
+            _logger.LogWarning("Invalid duration format: {Input}", durationText);
+            OnPropertyChanged(nameof(CurrentStepDurationText));
+            return;
+        }
+
+        if (newDurationSeconds <= 0)
+        {
+            _logger.LogWarning("Duration must be positive: {Input}", durationText);
+            OnPropertyChanged(nameof(CurrentStepDurationText));
+            return;
+        }
+
+        double oldDuration = CurrentStep.DurationSeconds;
+        CurrentStep.DurationSeconds = newDurationSeconds;
+
+        OnPropertyChanged(nameof(CurrentStepDurationText));
+        OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+        OnPropertyChanged(nameof(SequenceDurationFormatted));
+        MphSequence.IsModified = true;
+
+        _logger.LogInformation("Step {Index} duration changed from {Old}s to {New}s",
+            _currentStepIndex + 1, oldDuration, newDurationSeconds);
     }
 }

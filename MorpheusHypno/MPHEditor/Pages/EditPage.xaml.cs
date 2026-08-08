@@ -46,9 +46,17 @@ public partial class EditPage : ContentPage
 
     private void StepDurationEntry_Completed(object sender, EventArgs e)
     {
-        if (BindingContext is EditViewModel viewModel)
+        if (sender is Entry entry && BindingContext is EditViewModel viewModel)
         {
-            viewModel.ConfirmStepDurationChangeCommand.Execute(null);
+            viewModel.ConfirmStepDurationChangeCommand.Execute(entry.Text);
+        }
+    }
+
+    private void StepDurationEntry_Unfocused(object sender, FocusEventArgs e)
+    {
+        if (sender is Entry entry && BindingContext is EditViewModel viewModel)
+        {
+            viewModel.ConfirmStepDurationChangeCommand.Execute(entry.Text);
         }
     }
 }

@@ -28,22 +28,22 @@
 
                 <Label Grid.Column="4" Text="Version" VerticalOptions="Center" Margin="10,0,0,0" />
                 <Entry Grid.Column="5" Text="{Binding SequenceVersion, Mode=TwoWay}" 
-                       VerticalTextAlignment="Center" Background="Blue"/>
+                       VerticalOptions="Center" Background="Blue"/>
 
                 <Label Grid.Column="6" Text="Created" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Border Grid.Column="7" StrokeShape="RoundRectangle 10" BackgroundColor="DarkBlue" HeightRequest="35">
+                <Border Grid.Column="7" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
                     <Label Text="{Binding SequenceCreatedAtFormatted}" VerticalOptions="Center" 
                        VerticalTextAlignment="Center" Padding="10"/>
                 </Border>
 
                 <Label Grid.Column="8" Text="Duration" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Border Grid.Column="9" StrokeShape="RoundRectangle 10" BackgroundColor="DarkBlue" HeightRequest="35">
+                <Border Grid.Column="9" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
                     <Label Text="{Binding SequenceDurationFormatted}" VerticalOptions="Center" 
                        VerticalTextAlignment="Center" Padding="10"/>
                 </Border>
 
                 <Label Grid.Column="10" Text="Steps" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Border Grid.Column="11" StrokeShape="RoundRectangle 10" BackgroundColor="DarkBlue" HeightRequest="35">
+                <Border Grid.Column="11" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
                     <Label Text="{Binding NumberOfSteps}" VerticalOptions="Center" 
                        VerticalTextAlignment="Center" Padding="10"/>
                 </Border>
@@ -81,7 +81,7 @@
                         WidthRequest="40" HeightRequest="40" Command="{Binding FirstStepCommand}" />
                 <Button Grid.Column="1" ImageSource="previous.png" BackgroundColor="#9999FF"
                         WidthRequest="40" HeightRequest="40" Command="{Binding PreviousStepCommand}" />
-                <Border Grid.Column="2" StrokeShape="RoundRectangle 10" BackgroundColor="DarkBlue" HeightRequest="35">
+                <Border Grid.Column="2" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
                     <Label Grid.Column="2" Text="{Binding CurrentStepIndexDisplay}" WidthRequest="40"
                        HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" />
                 </Border>
@@ -92,11 +92,16 @@
 
                 <Label Grid.Column="5" Text="Duration" VerticalOptions="Center" Margin="10,0,0,0" />
 
-                <Entry Grid.Column="6" Text="{Binding CurrentStepDuration, StringFormat='{}{0:mm\\:ss}', Mode=TwoWay}"
+                <Entry Grid.Column="6" x:Name="StepDurationEntry"
+                    Text="{Binding CurrentStepDurationText, Mode=TwoWay}"
                     VerticalOptions="Center" Margin="0" BackgroundColor="Blue"
                     Completed="StepDurationEntry_Completed" Unfocused="StepDurationEntry_Unfocused" />
                 <Label Grid.Column="7" Text="Position" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Label Grid.Column="8" Text="{Binding CurrentStepPositionFormatted}" VerticalOptions="Center" />
+                <Border Grid.Column="8" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" 
+                        HeightRequest="35" WidthRequest="200" HorizontalOptions="Start">
+                    <Label Text="{Binding CurrentStepPositionFormatted}" VerticalOptions="Center" Margin="10,0"
+                           />
+                </Border>
 
                 <ImageButton Grid.Column="9" Source="insert.png" Command="{Binding InsertStepCommand}"
                              ToolTipProperties.Text="Insert step" HeightRequest="40" WidthRequest="40"
