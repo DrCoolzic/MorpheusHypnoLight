@@ -61,6 +61,9 @@ public partial class EditViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CurrentStepPositionFormatted))]
     public partial Sequence? Sequence { get; set; }
 
+    /// <summary>
+    /// Gets or sets the name of the sequence, falling back to metadata or directory name if not explicitly set.
+    /// </summary>
     public string SequenceName
     {
         get => MphSequence?.Metadata?.NameItems?.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
@@ -77,9 +80,27 @@ public partial class EditViewModel : ObservableObject
 
     public bool CanSave => MphSequence?.IsModified == true && Sequence != null;
 
-    public string SequenceAuthor => Sequence?.Author ?? string.Empty;
+    public string SequenceAuthor
+    {
+        get => Sequence?.Author ?? string.Empty;
+        set
+        {
+            if (MphSequence is null || Sequence is null) return;
+            Sequence.Author = value;
+            MphSequence.IsModified = true;
+        }
+    }
 
-    public string SequenceVersion => Sequence?.Version ?? MphSequence?.Metadata?.Version.ToString("F1") ?? "1.0";
+    public string SequenceVersion
+    {
+        get => Sequence?.Version ?? MphSequence?.Metadata?.Version.ToString("F1") ?? "1.0";
+        set
+        {
+            if (MphSequence is null || Sequence is null) return;
+            Sequence.Version = value;
+            MphSequence.IsModified = true;
+        }
+    }
 
     public string SequenceCreatedAtFormatted => Sequence?.CreatedAt?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
 

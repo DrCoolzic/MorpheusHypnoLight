@@ -23,13 +23,12 @@
                        VerticalOptions="Center" Background="Blue"/>
 
                 <Label Grid.Column="2" Text="Author" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Entry Grid.Column="3" Text="{Binding SequenceAuthor}" 
+                <Entry Grid.Column="3" Text="{Binding SequenceAuthor, Mode=TwoWay}" 
                        VerticalOptions="Center" Background="Blue"/>
 
                 <Label Grid.Column="4" Text="Version" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Border Grid.Column="5" StrokeShape="RoundRectangle 10" BackgroundColor="DarkBlue" HeightRequest="35">
-                    <Label Text="{Binding SequenceVersion}" VerticalTextAlignment="Center" HorizontalOptions="Start" Padding="10"/>
-                </Border>
+                <Entry Grid.Column="5" Text="{Binding SequenceVersion, Mode=TwoWay}" 
+                       VerticalTextAlignment="Center" Background="Blue"/>
 
                 <Label Grid.Column="6" Text="Created" VerticalOptions="Center" Margin="10,0,0,0" />
                 <Border Grid.Column="7" StrokeShape="RoundRectangle 10" BackgroundColor="DarkBlue" HeightRequest="35">
