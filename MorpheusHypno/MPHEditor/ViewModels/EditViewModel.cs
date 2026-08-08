@@ -123,11 +123,12 @@ public partial class EditViewModel : ObservableObject
     {
         get
         {
-            if (Sequence is null) return "00:00";
-            double position = 0;
+            if (Sequence is null || CurrentStep is null) return "00:00 - 00:00";
+            double start = 0;
             for (int i = 0; i < _currentStepIndex; i++)
-                position += Sequence.Steps[i].DurationSeconds;
-            return TimeSpan.FromSeconds(position).ToString(@"mm\:ss");
+                start += Sequence.Steps[i].DurationSeconds;
+            double end = start + CurrentStep.DurationSeconds;
+            return $"{TimeSpan.FromSeconds(start):mm\\:ss} - {TimeSpan.FromSeconds(end):mm\\:ss}";
         }
     }
 
@@ -462,4 +463,18 @@ public partial class EditViewModel : ObservableObject
         _logger.LogInformation("Step {Index} duration changed from {Old}s to {New}s",
             _currentStepIndex + 1, oldDuration, newDurationSeconds);
     }
+
+    
+    [RelayCommand]
+    private void CutStep()
+    {
+
+    }
+
+    [RelayCommand]
+    private void MoveBorder()
+    {
+
+    }
+
 }
