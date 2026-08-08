@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:pages="clr-namespace:MPHEditor.Pages"
+             xmlns:controls="clr-namespace:MPHEditor.Controls"
+             xmlns:viewmodel="clr-namespace:MPHEditor.ViewModels"
+             x:Class="MPHEditor.Pages.EditPage"
+             x:DataType="viewmodel:EditViewModel"
+             Title="Edit Sequence">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="10" Spacing="10">
+
+            <!-- Step editor -->
+            <controls:StepEditor Step="{Binding CurrentStep}"
+                                 HorizontalOptions="Start" />
+
+            <!-- Sequence information -->
+            <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="5">
+                <Label Grid.Column="0" Text="Name" VerticalOptions="Center" />
+                <Label Grid.Column="1" Text="{Binding SequenceName}" VerticalOptions="Center" />
+
+                <Label Grid.Column="2" Text="Author" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="3" Text="{Binding SequenceAuthor}" VerticalOptions="Center" />
+
+                <Label Grid.Column="4" Text="Version" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="5" Text="{Binding SequenceVersion}" VerticalOptions="Center" />
+
+                <Label Grid.Column="6" Text="Created" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="7" Text="{Binding SequenceCreatedAtFormatted}" VerticalOptions="Center" />
+
+                <Label Grid.Column="8" Text="Duration" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="9" Text="{Binding SequenceDurationFormatted}" VerticalOptions="Center" />
+
+                <Label Grid.Column="10" Text="Steps" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="11" Text="{Binding NumberOfSteps}" VerticalOptions="Center" />
+
+                <ImageButton Grid.Column="12" Source="save.png"
+                             Command="{Binding SaveSequenceCommand}"
+                             ToolTipProperties.Text="Save sequence"
+                             HeightRequest="40" WidthRequest="40"
+                             HorizontalOptions="End"
+                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" Padding="5"
+                             BackgroundColor="#9999FF" />
+            </Grid>
+
+            <!-- Step navigation and edit commands -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="5">
+                <Button Grid.Column="0" ImageSource="backward.png" BackgroundColor="#9999FF"
+                        WidthRequest="40" HeightRequest="40" Command="{Binding FirstStepCommand}" />
+                <Button Grid.Column="1" ImageSource="previous.png" BackgroundColor="#9999FF"
+                        WidthRequest="40" HeightRequest="40" Command="{Binding PreviousStepCommand}" />
+                <Label Grid.Column="2" Text="{Binding CurrentStepIndexDisplay}" WidthRequest="40"
+                       HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+                <Button Grid.Column="3" ImageSource="next.png" BackgroundColor="#9999FF"
+                        WidthRequest="40" HeightRequest="40" Command="{Binding NextStepCommand}" />
+                <Button Grid.Column="4" ImageSource="forward.png" BackgroundColor="#9999FF"
+                        WidthRequest="40" HeightRequest="40" Command="{Binding LastStepCommand}" />
+
+                <Label Grid.Column="5" Text="Duration" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="6" Text="{Binding CurrentStepDuration, StringFormat='{}{0:mm\\:ss}'}" VerticalOptions="Center" />
+
+                <Label Grid.Column="7" Text="Position" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="8" Text="{Binding CurrentStepPositionFormatted}" VerticalOptions="Center" />
+
+                <ImageButton Grid.Column="9" Source="insert.png" Command="{Binding InsertStepCommand}"
+                             ToolTipProperties.Text="Insert step" HeightRequest="40" WidthRequest="40"
+                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                <ImageButton Grid.Column="10" Source="append.png" Command="{Binding AppendStepCommand}"
+                             ToolTipProperties.Text="Append step" HeightRequest="40" WidthRequest="40"
+                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                <ImageButton Grid.Column="11" Source="delete.png" Command="{Binding DeleteStepCommand}"
+                             ToolTipProperties.Text="Delete step" HeightRequest="40" WidthRequest="40"
+                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                <ImageButton Grid.Column="12" Source="dice.png" Command="{Binding RandomizeStepCommand}"
+                             ToolTipProperties.Text="Randomize step" HeightRequest="40" WidthRequest="40"
+                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                <ImageButton Grid.Column="13" Source="properties.png" Command="{Binding SetRandomPropertiesCommand}"
+                             ToolTipProperties.Text="Randomize properties" HeightRequest="40" WidthRequest="40"
+                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+
+                <ImageButton Grid.Column="15" Source="{Binding BleIcon}"
+                             Command="{Binding ToggleBleCommand}"
+                             ToolTipProperties.Text="Toggle BLE" HeightRequest="40" WidthRequest="40"
+                             HorizontalOptions="End"
+                             BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF" />
+            </Grid>
+
+            <!-- Player controls -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+                <Button Grid.Column="0" ImageSource="{Binding PlayerState, Converter={StaticResource PlayImageConverter}}"
+                        BackgroundColor="#9999FF" WidthRequest="40" HeightRequest="40"
+                        Command="{Binding PlayPausePlayerCommand}" />
+                <Button Grid.Column="1" ImageSource="stop.png" BackgroundColor="#9999FF"
+                        WidthRequest="40" HeightRequest="40" Command="{Binding StopPlayerCommand}" />
+
+                <Label Grid.Column="2" Text="Position" VerticalOptions="Center" />
+                <Label Grid.Column="3" Text="{Binding CurrentPositionFormatted}" VerticalOptions="Center" WidthRequest="60" />
+
+                <Label Grid.Column="4" Text="Brightness" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Slider Grid.Column="5" VerticalOptions="Center" Minimum="0" Maximum="100"
+                        Value="{Binding BrightnessValue}" />
+            </Grid>
+
+            <!-- TODO: Waveform + timeline placeholder -->
+            <Label Text="Waveform / timeline will be added here" HorizontalOptions="Center" TextColor="Gray" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

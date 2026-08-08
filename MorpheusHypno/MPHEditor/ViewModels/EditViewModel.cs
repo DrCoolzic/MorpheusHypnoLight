@@ -1,0 +1,277 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using MPHCore.Models;
+using MPHCore.Services;
+using MPHEditor.Services;
+
+namespace MPHEditor.ViewModels;
+
+[QueryProperty(nameof(MphSequence), "MPHSequence")]
+public partial class EditViewModel : ObservableObject
+{
+    private readonly ILogger<EditViewModel> _logger;
+    private readonly IBleService _bleService;
+    private readonly ISequencePlayerService _sequencePlayerService;
+    private readonly IMPHElementService _mes;
+
+    private int _currentStepIndex;
+
+    public EditViewModel(
+        ILogger<EditViewModel> logger,
+        IBleService bleService,
+        ISequencePlayerService sequencePlayerService,
+        IMPHElementService mpHElementService)
+    {
+        _logger = logger;
+        _bleService = bleService;
+        _sequencePlayerService = sequencePlayerService;
+        _mes = mpHElementService;
+
+        IsConnected = _bleService.IsConnected;
+        IsConnecting = _bleService.IsConnecting;
+
+        _bleService.ConnectedChanged += (_, isConnected) =>
+            MainThread.BeginInvokeOnMainThread(() => IsConnected = isConnected);
+        _bleService.ConnectingChanged += (_, isConnecting) =>
+            MainThread.BeginInvokeOnMainThread(() => IsConnecting = isConnecting);
+
+        _sequencePlayerService.PlayerStateChanged += (_, state) =>
+            MainThread.BeginInvokeOnMainThread(() => PlayerState = state);
+        _sequencePlayerService.PositionChanged += (_, position) =>
+            MainThread.BeginInvokeOnMainThread(() => CurrentPosition = position);
+    }
+
+    [ObservableProperty]
+    public partial MPHSequence? MphSequence { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SequenceName))]
+    [NotifyPropertyChangedFor(nameof(SequenceAuthor))]
+    [NotifyPropertyChangedFor(nameof(SequenceVersion))]
+    [NotifyPropertyChangedFor(nameof(SequenceCreatedAtFormatted))]
+    [NotifyPropertyChangedFor(nameof(SequenceDurationFormatted))]
+    [NotifyPropertyChangedFor(nameof(NumberOfSteps))]
+    [NotifyPropertyChangedFor(nameof(CurrentStep))]
+    [NotifyPropertyChangedFor(nameof(CurrentStepIndexDisplay))]
+    [NotifyPropertyChangedFor(nameof(CurrentStepDuration))]
+    [NotifyPropertyChangedFor(nameof(CurrentStepPositionFormatted))]
+    public partial Sequence? Sequence { get; set; }
+
+    public string SequenceName => MphSequence?.Metadata?.NameItems?.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
+        ?? Sequence?.Name
+        ?? MphSequence?.DirName
+        ?? "New Sequence";
+
+    public string SequenceAuthor => Sequence?.Author ?? string.Empty;
+
+    public string SequenceVersion => Sequence?.Version ?? MphSequence?.Metadata?.Version.ToString("F1") ?? "1.0";
+
+    public string SequenceCreatedAtFormatted => Sequence?.CreatedAt?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
+
+    public string SequenceDurationFormatted => TimeSpan.FromSeconds(Sequence?.DurationSeconds ?? 0).ToString(@"mm\:ss");
+
+    public int NumberOfSteps => Sequence?.Steps.Count ?? 0;
+
+    public int CurrentStepIndexDisplay => _currentStepIndex + 1;
+
+    public Step? CurrentStep => Sequence?.Steps.ElementAtOrDefault(_currentStepIndex);
+
+    public TimeSpan CurrentStepDuration => TimeSpan.FromSeconds(CurrentStep?.DurationSeconds ?? 0);
+
+    public string CurrentStepPositionFormatted
+    {
+        get
+        {
+            if (Sequence is null) return "00:00";
+            double position = 0;
+            for (int i = 0; i < _currentStepIndex; i++)
+                position += Sequence.Steps[i].DurationSeconds;
+            return TimeSpan.FromSeconds(position).ToString(@"mm\:ss");
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentPositionFormatted))]
+    public partial double CurrentPosition { get; set; }
+
+    public string CurrentPositionFormatted => TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss");
+
+    [ObservableProperty]
+    public partial PlayerStateEnum PlayerState { get; set; } = PlayerStateEnum.STOPPED;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BleIcon))]
+    public partial bool IsConnected { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsConnecting { get; set; }
+
+    public object BleIcon => IsConnected ? "ble_on.png" : "ble_off.png";
+
+    [ObservableProperty]
+    public partial int BrightnessValue { get; set; } = 80;
+
+    partial void OnMphSequenceChanged(MPHSequence? value)
+    {
+        _ = OnMphSequenceChangedAsync(value);
+    }
+
+    private async Task OnMphSequenceChangedAsync(MPHSequence? value)
+    {
+        if (value is null)
+        {
+            Sequence = null;
+            return;
+        }
+
+        try
+        {
+            value.Sequence ??= await _mes.LoadSequenceAsync(value.DirPath);
+            Sequence = value.Sequence;
+            _currentStepIndex = 0;
+
+            OnPropertyChanged(nameof(CurrentStepIndexDisplay));
+            OnPropertyChanged(nameof(CurrentStep));
+            OnPropertyChanged(nameof(CurrentStepDuration));
+            OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+            OnPropertyChanged(nameof(SequenceDurationFormatted));
+            OnPropertyChanged(nameof(NumberOfSteps));
+            OnPropertyChanged(nameof(SequenceName));
+            OnPropertyChanged(nameof(SequenceAuthor));
+            OnPropertyChanged(nameof(SequenceVersion));
+            OnPropertyChanged(nameof(SequenceCreatedAtFormatted));
+
+            _logger.LogInformation("Edit sequence loaded: {Name} ({Duration}s)",
+                value.DisplayName, Sequence?.DurationSeconds ?? 0);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load sequence from {DirPath}", value.DirPath);
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveSequenceAsync()
+    {
+        if (MphSequence is null || Sequence is null) return;
+
+        string path = Path.Combine(MphSequence.DirPath, "sequence.json");
+        try
+        {
+            await Sequence.SaveJsonFileAsync(path);
+            MphSequence.IsModified = false;
+            _logger.LogInformation("Sequence saved to {Path}", path);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save sequence to {Path}", path);
+        }
+    }
+
+    [RelayCommand]
+    private void FirstStep() => SetCurrentStepIndex(0);
+
+    [RelayCommand]
+    private void PreviousStep() => SetCurrentStepIndex(_currentStepIndex - 1);
+
+    [RelayCommand]
+    private void NextStep() => SetCurrentStepIndex(_currentStepIndex + 1);
+
+    [RelayCommand]
+    private void LastStep() => SetCurrentStepIndex((Sequence?.Steps.Count ?? 1) - 1);
+
+    private void SetCurrentStepIndex(int index)
+    {
+        int count = Sequence?.Steps.Count ?? 0;
+        if (count == 0) return;
+        _currentStepIndex = Math.Clamp(index, 0, count - 1);
+        OnPropertyChanged(nameof(CurrentStepIndexDisplay));
+        OnPropertyChanged(nameof(CurrentStep));
+        OnPropertyChanged(nameof(CurrentStepDuration));
+        OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+    }
+
+    [RelayCommand]
+    private void AppendStep()
+    {
+        if (Sequence is null || MphSequence is null) return;
+        var newStep = CurrentStep?.Clone() ?? new Step { DurationSeconds = 1.0 };
+        Sequence.Steps.Add(newStep);
+        SetCurrentStepIndex(Sequence.Steps.Count - 1);
+        MphSequence.IsModified = true;
+        OnPropertyChanged(nameof(NumberOfSteps));
+        OnPropertyChanged(nameof(SequenceDurationFormatted));
+    }
+
+    [RelayCommand]
+    private void InsertStep()
+    {
+        if (Sequence is null || MphSequence is null) return;
+        var newStep = CurrentStep?.Clone() ?? new Step { DurationSeconds = 1.0 };
+        Sequence.Steps.Insert(_currentStepIndex, newStep);
+        SetCurrentStepIndex(_currentStepIndex);
+        MphSequence.IsModified = true;
+        OnPropertyChanged(nameof(NumberOfSteps));
+        OnPropertyChanged(nameof(SequenceDurationFormatted));
+    }
+
+    [RelayCommand]
+    private void DeleteStep()
+    {
+        if (Sequence is null || MphSequence is null || Sequence.Steps.Count <= 1) return;
+        Sequence.Steps.RemoveAt(_currentStepIndex);
+        SetCurrentStepIndex(Math.Min(_currentStepIndex, Sequence.Steps.Count - 1));
+        MphSequence.IsModified = true;
+        OnPropertyChanged(nameof(NumberOfSteps));
+        OnPropertyChanged(nameof(SequenceDurationFormatted));
+    }
+
+    [RelayCommand]
+    private void RandomizeStep()
+    {
+        // TODO: implement random step generation later
+    }
+
+    [RelayCommand]
+    private void SetRandomProperties()
+    {
+        // TODO: implement random properties later
+    }
+
+    [RelayCommand]
+    private async Task PlayPausePlayerAsync()
+    {
+        if (MphSequence is null) return;
+
+        if (PlayerState == PlayerStateEnum.PLAYING)
+        {
+            await _sequencePlayerService.PausePlayerAsync();
+        }
+        else if (PlayerState == PlayerStateEnum.STOPPED)
+        {
+            await _sequencePlayerService.SetPlayerAsync(MphSequence);
+            await _sequencePlayerService.StartPlayerAsync();
+        }
+        else
+        {
+            await _sequencePlayerService.StartPlayerAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task StopPlayerAsync()
+    {
+        await _sequencePlayerService.StopPlayerAsync();
+    }
+
+    [RelayCommand]
+    private async Task ToggleBleAsync()
+    {
+        if (IsConnected)
+            await _bleService.ForceDisconnectAsync();
+        else
+            await _bleService.ConnectAsync();
+    }
+}

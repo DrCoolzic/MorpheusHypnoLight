@@ -270,9 +270,12 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void GoToEdit(MPHSequence sequence)
+    private async Task GoToEdit(MPHSequence sequence)
     {
-        // TODO: implement navigation to the sequence editor.
+        await Shell.Current.GoToAsync(nameof(Pages.EditPage), new Dictionary<string, object>
+        {
+            ["MPHSequence"] = sequence,
+        });
     }
 
     [RelayCommand]

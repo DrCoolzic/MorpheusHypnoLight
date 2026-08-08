@@ -31,6 +31,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<RealtimeEditorPage>();
         builder.Services.AddSingleton<PlayerViewModel>();
         builder.Services.AddSingleton<PlayerPage>();
+        builder.Services.AddSingleton<EditViewModel>();
+        builder.Services.AddSingleton<EditPage>();
         builder.Services.AddSingleton<TestViewModel>();
         builder.Services.AddSingleton<TestPage>();
 
