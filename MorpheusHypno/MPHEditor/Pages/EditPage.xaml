@@ -103,7 +103,7 @@
                            HorizontalOptions="Center" />
                 </Border>
 
-                <ImageButton Grid.Column="9" Source="load.png" Command="{Binding InsertStepCommand}" Padding="3"
+                <ImageButton Grid.Column="9" Source="load.png" Command="{Binding LoadStepCommand}" Padding="3"
                             ToolTipProperties.Text="Insert step" HeightRequest="40" WidthRequest="40"
                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
                 <ImageButton Grid.Column="10" Source="insert.png" Command="{Binding InsertStepCommand}"
@@ -129,8 +129,6 @@
                 <ImageButton Grid.Column="16" Source="properties.png" Command="{Binding SetRandomPropertiesCommand}" Padding="5"
                              ToolTipProperties.Text="Randomize properties" HeightRequest="40" WidthRequest="40"
                              BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" Margin="0,0,5,0"/>
-
-
             </Grid>
 
             <!-- Player controls -->

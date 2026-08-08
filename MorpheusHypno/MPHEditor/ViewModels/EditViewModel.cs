@@ -6,6 +6,7 @@ using MPHCore.Models;
 using MPHCore.Services;
 using MPHCore.Utilities;
 using MPHEditor.Services;
+using MPHEditor.Utilities;
 
 namespace MPHEditor.ViewModels;
 
@@ -464,7 +465,51 @@ public partial class EditViewModel : ObservableObject
             _currentStepIndex + 1, oldDuration, newDurationSeconds);
     }
 
-    
+
+    [RelayCommand]
+    private async Task LoadStepAsync()
+    {
+        if (Sequence is null || MphSequence is null) return;
+
+        string stepsDirectory = AppDirectories.GetStepsDirectory();
+        string[] names = Directory.GetFiles(stepsDirectory, "*.json")
+            .Select(Path.GetFileNameWithoutExtension)
+            .Where(n => n is not null)
+            .Select(n => n!)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (names.Length == 0)
+        {
+            await Shell.Current.DisplayAlertAsync("Load Step", "No saved steps found.", "OK");
+            return;
+        }
+
+        string choice = await Shell.Current.DisplayActionSheetAsync("Load Step", "Cancel", null, names);
+        if (string.IsNullOrEmpty(choice) || choice == "Cancel") return;
+
+        string path = Path.Combine(stepsDirectory, choice + ".json");
+        try
+        {
+            var loadedStep = await JsonBase.LoadJsonFileAsync<Step>(path);
+            double oldDuration = Sequence.Steps[_currentStepIndex].DurationSeconds;
+            loadedStep.DurationSeconds = oldDuration;
+            Sequence.Steps[_currentStepIndex] = loadedStep;
+
+            MphSequence.IsModified = true;
+            OnPropertyChanged(nameof(CurrentStep));
+            OnPropertyChanged(nameof(CurrentStepDurationText));
+            OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+            _logger.LogInformation("Step loaded from {Path} into position {Index}", path, _currentStepIndex + 1);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load step from {Path}", path);
+            await Shell.Current.DisplayAlertAsync("Load Step", $"Failed to load step: {ex.Message}", "OK");
+        }
+    }
+
+
     [RelayCommand]
     private void CutStep()
     {
