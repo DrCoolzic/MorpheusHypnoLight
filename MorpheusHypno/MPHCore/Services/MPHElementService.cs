@@ -31,6 +31,11 @@ public interface IMPHElementService
     /// Loads a sequence from the specified directory.
     /// </summary>
     Task<Sequence> LoadSequenceAsync(string sequenceDir);
+
+    /// <summary>
+    /// Saves the sequence.json and metadata.json to the specified directory path.
+    /// </summary>
+    Task SaveMPHSequencesAsync(string directoryPath, MPHSequence sequence);
 }
 
 /// <summary>

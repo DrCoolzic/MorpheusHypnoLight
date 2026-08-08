@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using MPHCore.Models;
 using MPHCore.Services;
+using MPHCore.Utilities;
 using MPHEditor.Services;
 
 namespace MPHEditor.ViewModels;
@@ -207,16 +208,78 @@ public partial class EditViewModel : ObservableObject
     {
         if (MphSequence is null || Sequence is null) return;
 
-        string path = Path.Combine(MphSequence.DirPath, "sequence.json");
+        string oldDirPath = MphSequence.DirPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string currentDirName = Path.GetFileName(oldDirPath);
+        string expectedDirName = StringNormalizer.ToSafeFolderName(Sequence.Name);
+        string newDirPath = oldDirPath;
+
         try
         {
-            await Sequence.SaveJsonFileAsync(path);
+            if (currentDirName != expectedDirName && Directory.Exists(oldDirPath))
+            {
+                string parentDir = Path.GetDirectoryName(oldDirPath) ?? string.Empty;
+                newDirPath = Path.Combine(parentDir, expectedDirName);
+
+                if (Directory.Exists(newDirPath))
+                {
+                    _logger.LogWarning("Target directory exists, removing before rename: {NewDirPath}", newDirPath);
+                    Directory.Delete(newDirPath, recursive: true);
+                }
+
+                await _sequencePlayerService.StopPlayerAsync();
+                _sequencePlayerService.ReleaseAudioResources();
+                Directory.Move(oldDirPath, newDirPath);
+
+                MphSequence.DirPath = newDirPath;
+                MphSequence.DirName = expectedDirName;
+                _logger.LogInformation("Renamed sequence directory from '{OldDir}' to '{NewDir}'", oldDirPath, newDirPath);
+            }
+
+            // Sync metadata from edited values
+            MphSequence.Metadata.NameItems["en"] = Sequence.Name;
+            MphSequence.Metadata.NameItems["fr"] = Sequence.Name;
+            if (double.TryParse(Sequence.Version, out var version))
+                MphSequence.Metadata.Version = (float)version;
+            MphSequence.Metadata.LastUpdated = DateTime.Now;
+
+            await _mes.SaveMPHSequencesAsync(MphSequence.DirPath, MphSequence);
             MphSequence.IsModified = false;
-            _logger.LogInformation("Sequence saved to {Path}", path);
+            OnPropertyChanged(nameof(SequenceName));
+            _logger.LogInformation("Sequence saved to {DirPath}", MphSequence.DirPath);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to save sequence to {Path}", path);
+            _logger.LogError(ex, "Failed to save sequence to {DirPath}", MphSequence.DirPath);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReloadOriginalSequenceAsync()
+    {
+        if (MphSequence is null || _mes is null) return;
+
+        try
+        {
+            _logger.LogInformation("Reloading original sequence from {DirPath}", MphSequence.DirPath);
+            MphSequence.Sequence = await _mes.LoadSequenceAsync(MphSequence.DirPath);
+            MphSequence.IsModified = false;
+
+            OnPropertyChanged(nameof(Sequence));
+            OnPropertyChanged(nameof(SequenceName));
+            OnPropertyChanged(nameof(SequenceAuthor));
+            OnPropertyChanged(nameof(SequenceVersion));
+            OnPropertyChanged(nameof(SequenceCreatedAtFormatted));
+            OnPropertyChanged(nameof(SequenceDurationFormatted));
+            OnPropertyChanged(nameof(NumberOfSteps));
+            OnPropertyChanged(nameof(CurrentStep));
+            OnPropertyChanged(nameof(CurrentStepIndexDisplay));
+            OnPropertyChanged(nameof(CurrentStepDuration));
+            OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+            OnPropertyChanged(nameof(CanSave));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to reload original sequence from {DirPath}", MphSequence.DirPath);
         }
     }
 
@@ -333,5 +396,11 @@ public partial class EditViewModel : ObservableObject
             await _bleService.ForceDisconnectAsync();
         else
             await _bleService.ConnectAsync();
+    }
+
+    [RelayCommand]
+    private void ConfirmStepDurationChange()
+    {
+        // TODO: implement step duration change confirmation later
     }
 }

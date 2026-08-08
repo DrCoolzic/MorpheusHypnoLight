@@ -81,16 +81,20 @@
                         WidthRequest="40" HeightRequest="40" Command="{Binding FirstStepCommand}" />
                 <Button Grid.Column="1" ImageSource="previous.png" BackgroundColor="#9999FF"
                         WidthRequest="40" HeightRequest="40" Command="{Binding PreviousStepCommand}" />
-                <Label Grid.Column="2" Text="{Binding CurrentStepIndexDisplay}" WidthRequest="40"
+                <Border Grid.Column="2" StrokeShape="RoundRectangle 10" BackgroundColor="DarkBlue" HeightRequest="35">
+                    <Label Grid.Column="2" Text="{Binding CurrentStepIndexDisplay}" WidthRequest="40"
                        HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+                </Border>
                 <Button Grid.Column="3" ImageSource="next.png" BackgroundColor="#9999FF"
                         WidthRequest="40" HeightRequest="40" Command="{Binding NextStepCommand}" />
                 <Button Grid.Column="4" ImageSource="forward.png" BackgroundColor="#9999FF"
                         WidthRequest="40" HeightRequest="40" Command="{Binding LastStepCommand}" />
 
                 <Label Grid.Column="5" Text="Duration" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Label Grid.Column="6" Text="{Binding CurrentStepDuration, StringFormat='{}{0:mm\\:ss}'}" VerticalOptions="Center" />
 
+                <Entry Grid.Column="6" Text="{Binding CurrentStepDuration, StringFormat='{}{0:mm\\:ss}', Mode=TwoWay}"
+                    VerticalOptions="Center" Margin="0" BackgroundColor="Blue"
+                    Completed="StepDurationEntry_Completed" Unfocused="StepDurationEntry_Unfocused" />
                 <Label Grid.Column="7" Text="Position" VerticalOptions="Center" Margin="10,0,0,0" />
                 <Label Grid.Column="8" Text="{Binding CurrentStepPositionFormatted}" VerticalOptions="Center" />
 
