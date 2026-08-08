@@ -18,6 +18,8 @@ public partial class EditViewModel : ObservableObject
 
     private int _currentStepIndex;
 
+    private MPHSequence? _currentMphSequence;
+
     public EditViewModel(
         ILogger<EditViewModel> logger,
         IBleService bleService,
@@ -59,10 +61,21 @@ public partial class EditViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CurrentStepPositionFormatted))]
     public partial Sequence? Sequence { get; set; }
 
-    public string SequenceName => MphSequence?.Metadata?.NameItems?.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
-        ?? Sequence?.Name
-        ?? MphSequence?.DirName
-        ?? "New Sequence";
+    public string SequenceName
+    {
+        get => MphSequence?.Metadata?.NameItems?.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
+            ?? Sequence?.Name
+            ?? MphSequence?.DirName
+            ?? "New Sequence";
+        set
+        {
+            if (MphSequence is null || Sequence is null) return;
+            Sequence.Name = value;
+            MphSequence.IsModified = true;
+        }
+    }
+
+    public bool CanSave => MphSequence?.IsModified == true && Sequence != null;
 
     public string SequenceAuthor => Sequence?.Author ?? string.Empty;
 
@@ -120,17 +133,26 @@ public partial class EditViewModel : ObservableObject
 
     private async Task OnMphSequenceChangedAsync(MPHSequence? value)
     {
+        if (_currentMphSequence != null)
+            _currentMphSequence.PropertyChanged -= OnMphSequencePropertyChanged;
+
+        _currentMphSequence = value;
+
         if (value is null)
         {
             Sequence = null;
+            OnPropertyChanged(nameof(CanSave));
             return;
         }
+
+        value.PropertyChanged += OnMphSequencePropertyChanged;
 
         try
         {
             value.Sequence ??= await _mes.LoadSequenceAsync(value.DirPath);
             Sequence = value.Sequence;
             _currentStepIndex = 0;
+            value.IsModified = false;
 
             OnPropertyChanged(nameof(CurrentStepIndexDisplay));
             OnPropertyChanged(nameof(CurrentStep));
@@ -142,6 +164,7 @@ public partial class EditViewModel : ObservableObject
             OnPropertyChanged(nameof(SequenceAuthor));
             OnPropertyChanged(nameof(SequenceVersion));
             OnPropertyChanged(nameof(SequenceCreatedAtFormatted));
+            OnPropertyChanged(nameof(CanSave));
 
             _logger.LogInformation("Edit sequence loaded: {Name} ({Duration}s)",
                 value.DisplayName, Sequence?.DurationSeconds ?? 0);
@@ -150,6 +173,12 @@ public partial class EditViewModel : ObservableObject
         {
             _logger.LogError(ex, "Failed to load sequence from {DirPath}", value.DirPath);
         }
+    }
+
+    private void OnMphSequencePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MPHSequence.IsModified))
+            OnPropertyChanged(nameof(CanSave));
     }
 
     [RelayCommand]
@@ -167,6 +196,16 @@ public partial class EditViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save sequence to {Path}", path);
+        }
+    }
+
+    [RelayCommand]
+    private void StepChanged()
+    {
+        if (MphSequence is not null)
+        {
+            MphSequence.IsModified = true;
+            _logger.LogDebug("Step changed, sequence marked as modified");
         }
     }
 
