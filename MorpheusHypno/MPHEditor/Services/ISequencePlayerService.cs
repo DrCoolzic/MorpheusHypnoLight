@@ -21,6 +21,11 @@ public interface ISequencePlayerService
     /// </summary>
     double CurrentPosition { get; }
 
+    /// <summary>
+    /// Duration of the audio file in seconds, or 0 if no audio is loaded.
+    /// </summary>
+    double AudioDuration { get; }
+
     // Events
     /// <summary>
     /// Event raised when the player state changes

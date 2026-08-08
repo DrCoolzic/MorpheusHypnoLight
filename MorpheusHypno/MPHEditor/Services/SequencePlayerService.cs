@@ -42,6 +42,9 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
     /// <inheritdoc />
     public double CurrentPosition { get; private set; }
 
+    /// <inheritdoc />
+    public double AudioDuration => _audioPlayer?.Duration ?? 0;
+
     // /// <summary>
     // /// Current position rounded to the nearest integer second.
     // /// This should be used for all BLE/Dream Machine operations since the device

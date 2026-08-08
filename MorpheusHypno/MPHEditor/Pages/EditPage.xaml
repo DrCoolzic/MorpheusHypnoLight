@@ -132,20 +132,29 @@
             </Grid>
 
             <!-- Player controls -->
-            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
-                <Button Grid.Column="0" ImageSource="{Binding PlayerState, Converter={StaticResource PlayImageConverter}}"
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+
+                <!-- Audio Icon and Duration -->
+                <Image Grid.Column="0" WidthRequest="50" HeightRequest="50"
+                           Source="{Binding SoundIcon}" />
+                <Label Grid.Column="1" Text="{Binding SoundDurationFormatted}" WidthRequest="50" VerticalOptions="Center"/>
+
+                <!-- Player commands & Position -->
+                <Button Grid.Column="2" ImageSource="{Binding PlayerState, Converter={StaticResource PlayImageConverter}}"
                         BackgroundColor="#9999FF" WidthRequest="40" HeightRequest="40"
                         Command="{Binding PlayPausePlayerCommand}" />
-                <Button Grid.Column="1" ImageSource="stop.png" BackgroundColor="#9999FF"
+                <Button Grid.Column="3" ImageSource="stop.png" BackgroundColor="#9999FF"
                         WidthRequest="40" HeightRequest="40" Command="{Binding StopPlayerCommand}" />
 
-                <Label Grid.Column="2" Text="Position" VerticalOptions="Center" />
-                <Label Grid.Column="3" Text="{Binding CurrentPositionFormatted}" VerticalOptions="Center" WidthRequest="60" />
+                <Label Grid.Column="4" Text="Position" VerticalOptions="Center" />
+                <Label Grid.Column="5" Text="{Binding CurrentPositionFormatted}" VerticalOptions="Center" WidthRequest="60" />
 
-                <Label Grid.Column="4" Text="Brightness" VerticalOptions="Center" Margin="10,0,0,0" />
-                <Slider Grid.Column="5" VerticalOptions="Center" Minimum="0" Maximum="100"
+                <Label Grid.Column="7" Text="Brightness" VerticalOptions="Center" Margin="10,0,0,0" />
+                
+                <Slider Grid.Column="8" VerticalOptions="Center" Minimum="0" Maximum="100" WidthRequest="100"
                         Value="{Binding BrightnessValue}" />
-                <ImageButton Grid.Column="15" Source="{Binding BleIcon}"
+                <Label Grid.Column="9" Text="{Binding BrightnessValue}"  VerticalOptions="Center" Margin="10,0,0,0" />
+                <ImageButton Grid.Column="10" Source="{Binding BleIcon}"
                              Command="{Binding ToggleBleCommand}"
                              ToolTipProperties.Text="Toggle BLE" HeightRequest="40" WidthRequest="40"
                              HorizontalOptions="End"

@@ -151,6 +151,14 @@ public partial class EditViewModel : ObservableObject
 
     public object BleIcon => IsConnected ? "ble_on.png" : "ble_off.png";
 
+    public string SoundIcon => MphSequence?.HasAudio == true ? "sound.png" : "nosound.png";
+
+    public string SoundDurationFormatted => _audioDuration > 0
+        ? TimeSpan.FromSeconds(_audioDuration).ToString(@"mm\:ss")
+        : "--:--";
+
+    private double _audioDuration;
+
     [ObservableProperty]
     public partial int BrightnessValue { get; set; } = 80;
 
@@ -194,8 +202,14 @@ public partial class EditViewModel : ObservableObject
             OnPropertyChanged(nameof(SequenceCreatedAtFormatted));
             OnPropertyChanged(nameof(CanSave));
 
-            _logger.LogInformation("Edit sequence loaded: {Name} ({Duration}s)",
-                value.DisplayName, Sequence?.DurationSeconds ?? 0);
+            // Load audio info
+            string audioPath = await _sequencePlayerService.SetPlayerAsync(value);
+            _audioDuration = _sequencePlayerService.AudioDuration;
+            OnPropertyChanged(nameof(SoundIcon));
+            OnPropertyChanged(nameof(SoundDurationFormatted));
+
+            _logger.LogInformation("Edit sequence loaded: {Name} ({Duration}s, Audio={HasAudio})",
+                value.DisplayName, Sequence?.DurationSeconds ?? 0, value.HasAudio);
         }
         catch (Exception ex)
         {
