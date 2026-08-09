@@ -30,12 +30,12 @@
 
 ### Bugs
 
-- [ ] updating step parameters does not send update_step ble command
+- [x] updating step parameters does not send update_step ble command
 - [x] When entering the EditPage the sequence is not sent to the MHL until play is pressed. This delay the start of sequence. Sequence should be send immediately and any change in parameters should be send via UpdateStep. After test it seems that is sequenced is transfered on appearing but retransfered each time transition from stop to play!
-- [ ] Global brigthness not working?
+- [x] Global brigthness not working?
 - [x] realtime update param not working? need to restart sequence play
-- [ ] When a changing duration in a step results in moving the cursor in another step the "current step" - and associated information - is not updated.
-- [ ] Append
+- [x] When a changing duration in a step results in moving the cursor in another step the "current step" - and associated information - is not updated.
+- [x] Append/delete/insert problems
 
 ## Realtime Page
 

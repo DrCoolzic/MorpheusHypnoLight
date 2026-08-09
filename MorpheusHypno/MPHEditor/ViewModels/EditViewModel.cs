@@ -650,6 +650,39 @@ public partial class EditViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Parses a time string in "ss", "ss.f" or "mm:ss.f" format into total seconds.
+    /// Returns false and logs a warning if the input is not valid.
+    /// </summary>
+    private bool TryParseTimeString(string? input, out double totalSeconds)
+    {
+        totalSeconds = 0;
+        if (string.IsNullOrWhiteSpace(input)) return false;
+
+        if (input.Contains(':'))
+        {
+            var parts = input.Split(':');
+            if (parts.Length == 2
+                && int.TryParse(parts[0], out int minutes)
+                && double.TryParse(parts[1], System.Globalization.NumberStyles.Any,
+                     System.Globalization.CultureInfo.InvariantCulture, out double seconds)
+                && minutes >= 0 && seconds >= 0 && seconds < 60)
+            {
+                totalSeconds = minutes * 60 + seconds;
+                return true;
+            }
+        }
+        else if (double.TryParse(input, System.Globalization.NumberStyles.Any,
+                     System.Globalization.CultureInfo.InvariantCulture, out double value))
+        {
+            totalSeconds = value;
+            return true;
+        }
+
+        _logger.LogWarning("Invalid time format: {Input}", input);
+        return false;
+    }
+
+    /// <summary>
     /// Parses user input for step duration (accepts "ss" or "mm:ss") and applies it.
     /// Updates the current step's DurationSeconds and refreshes the sequence duration display.
     /// </summary>
@@ -659,39 +692,7 @@ public partial class EditViewModel : ObservableObject
         if (MphSequence is null || Sequence is null || CurrentStep is null || string.IsNullOrWhiteSpace(durationText))
             return;
 
-        double newDurationSeconds;
-
-        if (durationText.Contains(':'))
-        {
-            // Format mm:ss
-            var parts = durationText.Split(':');
-            if (parts.Length == 2
-                && int.TryParse(parts[0], out int minutes)
-                && int.TryParse(parts[1], out int seconds)
-                && minutes >= 0 && seconds >= 0 && seconds < 60)
-            {
-                newDurationSeconds = minutes * 60 + seconds;
-            }
-            else
-            {
-                _logger.LogWarning("Invalid duration format: {Input}", durationText);
-                OnPropertyChanged(nameof(CurrentStepDurationText));
-                return;
-            }
-        }
-        else if (double.TryParse(durationText, System.Globalization.NumberStyles.Any,
-                     System.Globalization.CultureInfo.InvariantCulture, out double totalSeconds))
-        {
-            newDurationSeconds = totalSeconds;
-        }
-        else
-        {
-            _logger.LogWarning("Invalid duration format: {Input}", durationText);
-            OnPropertyChanged(nameof(CurrentStepDurationText));
-            return;
-        }
-
-        if (newDurationSeconds <= 0)
+        if (!TryParseTimeString(durationText, out double newDurationSeconds) || newDurationSeconds <= 0)
         {
             _logger.LogWarning("Duration must be positive: {Input}", durationText);
             OnPropertyChanged(nameof(CurrentStepDurationText));
@@ -800,9 +801,59 @@ public partial class EditViewModel : ObservableObject
 
 
     [RelayCommand]
-    private void CutStep()
+    private async Task CutStepAsync()
     {
+        if (MphSequence is null || Sequence is null || CurrentStep is null) return;
 
+        double stepStart = 0;
+        for (int i = 0; i < _currentStepIndex; i++)
+            stepStart += Sequence.Steps[i].DurationSeconds;
+
+        double stepEnd = stepStart + CurrentStep.DurationSeconds;
+        string defaultCutPosition = TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss");
+
+        string? result = await Shell.Current.DisplayPromptAsync(
+            "Cut Step",
+            $"Cut the current step at position (between {TimeSpan.FromSeconds(stepStart):mm\\:ss} and {TimeSpan.FromSeconds(stepEnd):mm\\:ss}):",
+            "OK",
+            "Cancel",
+            placeholder: "mm:ss or seconds",
+            initialValue: defaultCutPosition);
+
+        if (string.IsNullOrWhiteSpace(result) || result == "Cancel")
+            return;
+
+        if (!TryParseTimeString(result, out double cutPosition))
+        {
+            OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+            return;
+        }
+
+        double splitTime = cutPosition - stepStart;
+        if (splitTime <= 0.1 || splitTime >= CurrentStep.DurationSeconds - 0.1)
+        {
+            _logger.LogWarning("Cut position {Position} is too close to step boundaries ({Start} - {End})",
+                cutPosition, stepStart, stepEnd);
+            await Shell.Current.DisplayAlertAsync("Cut Step", "Cut position is too close to the step boundaries.", "OK");
+            return;
+        }
+
+        var newStep = CurrentStep.Clone();
+        if (newStep is null)
+        {
+            _logger.LogWarning("Failed to clone current step for cut");
+            return;
+        }
+
+        double originalDuration = CurrentStep.DurationSeconds;
+        CurrentStep.DurationSeconds = splitTime;
+        newStep.DurationSeconds = originalDuration - splitTime;
+        Sequence.Steps.Insert(_currentStepIndex + 1, newStep);
+
+        _logger.LogInformation("Cut step {Index} at {Cut}s into {First}s and {Second}s",
+            _currentStepIndex + 1, splitTime, CurrentStep.DurationSeconds, newStep.DurationSeconds);
+
+        OnSequenceStructureChanged();
     }
 
     [RelayCommand]
