@@ -2,6 +2,7 @@ using System.IO;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Hosting;
 using MPHCore.Services;
+using MPHEditor.Controls;
 using MPHEditor.Pages;
 using MPHEditor.Services;
 using MPHEditor.Utilities;
@@ -25,6 +26,11 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISequencePlayerService, SequencePlayerService>();
         builder.Services.AddSingleton<MetadataService>();
         builder.Services.AddSingleton<IMPHElementService, MPHElementService>();
+#if ANDROID
+        builder.Services.AddSingleton<IAudioPeakExtractor, AndroidAudioPeakExtractor>();
+#elif WINDOWS
+        builder.Services.AddSingleton<IAudioPeakExtractor, NaudioPeakExtractor>();
+#endif
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainPage>();
         builder.Services.AddSingleton<RealtimeEditorViewModel>();

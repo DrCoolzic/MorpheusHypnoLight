@@ -157,7 +157,7 @@
                 <Label Grid.Column="5" Text="{Binding CurrentPositionFormatted}" VerticalOptions="Center" WidthRequest="60" />
 
                 <Label Grid.Column="7" Text="Brightness" VerticalOptions="Center" Margin="10,0,0,0" />
-                
+
                 <Slider Grid.Column="8" VerticalOptions="Center" Minimum="0" Maximum="100" WidthRequest="100"
                         Value="{Binding BrightnessValue}" />
                 <Label Grid.Column="9" Text="{Binding BrightnessValue}"  VerticalOptions="Center" Margin="10,0,0,0" />
@@ -167,16 +167,27 @@
                              HorizontalOptions="End"
                              BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF" />
             </Grid>
+            <Grid HeightRequest="80" IsClippedToBounds="True" Background="transparent">
+                <!-- Waveform (background layer) -->
+                <controls:WaveformView
+                    Peaks="{Binding WaveformPeaks}"
+                    TotalDuration="{Binding TotalDurationSeconds}"
+                    Position="{Binding CurrentPosition}"
+                    Steps="{Binding StepInfos}"
+                    SelectedStepIndex="{Binding CurrentStepIndexDisplay}"
+                    HorizontalOptions="Fill"
+                    VerticalOptions="Fill" />
 
-            <!-- Timeline -->
-            <controls:PositionTimelineControl
-                Steps="{Binding StepInfos}"
-                TotalDuration="{Binding TotalDurationSeconds}"
-                Position="{Binding CurrentPosition, Mode=TwoWay}"
-                DragStartedCommand="{Binding TimelineDragStartedCommand}"
-                DragCompletedCommand="{Binding TimelineDragCompletedCommand}"
-                HeightRequest="60"
-                HorizontalOptions="Fill" />
+                <!-- Timeline (foreground layer, drawn on top) -->
+                <controls:PositionTimelineControl
+                    Steps="{Binding StepInfos}"
+                    TotalDuration="{Binding TotalDurationSeconds}"
+                    Position="{Binding CurrentPosition, Mode=TwoWay}"
+                    DragStartedCommand="{Binding TimelineDragStartedCommand}"
+                    DragCompletedCommand="{Binding TimelineDragCompletedCommand}"
+                    HorizontalOptions="Fill"
+                    VerticalOptions="Fill" />
+            </Grid>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

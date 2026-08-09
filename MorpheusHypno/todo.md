@@ -3,6 +3,7 @@
 ## General
 
 - [ ] Currently Metadata.json files contains bilingual information (English and French versions in 3 fields). We do not need this anymore, we can just have one language in metadata. We should define a new metadata files format (with new version), and when reading if old metadata files are found they should be be converted to the new format.
+- [ ] does it make sense to allow going from EditPage or PlayPage to RealtimePage
 
 ## Controls
 
@@ -11,18 +12,23 @@
 
 ## Edit Sequence Page
 
+### Implement/improve
+
 - [ ] **Waveform with overlaid timeline**. This imply import waveform repertory from Morpheus
 - [ ] implement CutStep
 - [ ] implement MoveBorder
 - [ ] implement RandomizeStep
 - [ ] implement RandomizeProperties
 - [ ] Should we have an Add Sound to sequence ? Now that we removed language selection, adding sound to a sequence consists to copy a sound file - selected by a file selector - to the sequence diectory with the name sound.mp3
-- [ ] Edit Metadata ?
-- [ ] When entering the EditPage the sequence is not sent to the MHL until play is pressed. This delay the start of sequence. Sequence should be send immediately and any change in parameters should be send via UpdateStep. After test it seems that is sequenced is transfered on appearing but retransfered each time transition from stop to play!
-- [x] Actually same question in PlayPage: loaded immediately?
+- [ ] Should we have an Edit Metadata button ?
+- [ ] 
+
+### Bugs
+
+- [x] When entering the EditPage the sequence is not sent to the MHL until play is pressed. This delay the start of sequence. Sequence should be send immediately and any change in parameters should be send via UpdateStep. After test it seems that is sequenced is transfered on appearing but retransfered each time transition from stop to play!
 - [ ] Global brigthness not working?
-- [ ] realtime update param not working? need to restart sequence play
-- [ ] does it make sense to allow going from EditPage to RealtimePage ? same for play page
+- [x] realtime update param not working? need to restart sequence play
+- [ ] When a changing duration in a step results in moving the cursor in another step the "current step" - and associated information - is not updated.
 
 ## Realtime Page
 

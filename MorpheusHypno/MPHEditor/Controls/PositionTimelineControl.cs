@@ -93,7 +93,6 @@ public class PositionTimelineControl : GraphicsView
     {
         _drawable = new TimelineDrawable(this);
         Drawable = _drawable;
-        HeightRequest = 40;
 
         StartInteraction += OnStartInteraction;
         DragInteraction += OnDragInteraction;
@@ -161,7 +160,7 @@ public class PositionTimelineControl : GraphicsView
         private readonly Color _stepMarkColor = Color.FromArgb("#0000");
         private readonly Color _selectedStepColor = Color.FromArgb("#60969696");
         private readonly Color _borderColor = Colors.Black;
-        private readonly Color _cursorColor = Colors.Yellow;
+        private readonly Color _cursorColor = Colors.Red;
 
         private const float LabelFontSize = 10f;
         private const float CharHeight = LabelFontSize + 2f;
@@ -207,7 +206,7 @@ public class PositionTimelineControl : GraphicsView
                 canvas.DrawLine(x, barY, x, barY + barHeight + LabelYOffset);
 
                 canvas.FontSize = LabelFontSize;
-                canvas.FontColor = Colors.DarkSlateGray;
+                canvas.FontColor = _gridColor;
                 var timeLabel = TimeSpan.FromSeconds(t).ToString(@"mm\:ss");
                 canvas.DrawString(timeLabel, x + 2, barY + barHeight + LabelYOffset, HorizontalAlignment.Left);
             }

@@ -18,21 +18,27 @@ public partial class EditViewModel : ObservableObject
     private readonly IBleService _bleService;
     private readonly ISequencePlayerService _sequencePlayerService;
     private readonly IMPHElementService _mes;
+    private readonly IAudioPeakExtractor _peakExtractor;
 
     private int _currentStepIndex;
 
     private MPHSequence? _currentMphSequence;
 
+    [ObservableProperty]
+    public partial WaveformPeaks? WaveformPeaks { get; set; }
+
     public EditViewModel(
         ILogger<EditViewModel> logger,
         IBleService bleService,
         ISequencePlayerService sequencePlayerService,
-        IMPHElementService mpHElementService)
+        IMPHElementService mpHElementService,
+        IAudioPeakExtractor peakExtractor)
     {
         _logger = logger;
         _bleService = bleService;
         _sequencePlayerService = sequencePlayerService;
         _mes = mpHElementService;
+        _peakExtractor = peakExtractor;
 
         IsConnected = _bleService.IsConnected;
         IsConnecting = _bleService.IsConnecting;
@@ -255,12 +261,41 @@ public partial class EditViewModel : ObservableObject
             OnPropertyChanged(nameof(SoundIcon));
             OnPropertyChanged(nameof(SoundDurationFormatted));
 
+            // Extract waveform peaks if audio exists
+            WaveformPeaks = null;
+            if (!string.IsNullOrEmpty(audioPath) && File.Exists(audioPath))
+            {
+                _ = LoadWaveformPeaksAsync(audioPath, Sequence?.DurationSeconds ?? 0);
+            }
+
             _logger.LogInformation("Edit sequence loaded: {Name} ({Duration}s, Audio={HasAudio})",
                 value.DisplayName, Sequence?.DurationSeconds ?? 0, value.HasAudio);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to load sequence from {DirPath}", value.DirPath);
+        }
+    }
+
+    /// <summary>
+    /// Asynchronously loads waveform peaks from the audio file.
+    /// Updates WaveformPeaks property progressively on Android (via callback).
+    /// </summary>
+    private async Task LoadWaveformPeaksAsync(string audioPath, double sequenceDuration)
+    {
+        try
+        {
+            const int peakCount = 1000;
+            var peaks = await _peakExtractor.ExtractPeaksAsync(
+                audioPath, peakCount, sequenceDuration,
+                progressPeaks => MainThread.BeginInvokeOnMainThread(() => WaveformPeaks = progressPeaks));
+
+            MainThread.BeginInvokeOnMainThread(() => WaveformPeaks = peaks);
+            _logger.LogInformation("Waveform peaks loaded: {Count} buckets", peaks.Left.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to extract waveform peaks from {Path}", audioPath);
         }
     }
 
