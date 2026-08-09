@@ -857,9 +857,59 @@ public partial class EditViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void MoveBorder()
+    private async Task MoveBorderAsync()
     {
+        if (MphSequence is null || Sequence is null || CurrentStep is null) return;
+        if (_currentStepIndex >= Sequence.Steps.Count - 1) return;
 
+        var nextStep = Sequence.Steps[_currentStepIndex + 1];
+
+        double stepStart = 0;
+        for (int i = 0; i < _currentStepIndex; i++)
+            stepStart += Sequence.Steps[i].DurationSeconds;
+
+        double currentEnd = stepStart + CurrentStep.DurationSeconds;
+        double minEnd = stepStart + 1.0;
+        double maxEnd = currentEnd + nextStep.DurationSeconds - 1.0;
+
+        string defaultPosition = TimeSpan.FromSeconds(currentEnd).ToString(@"mm\:ss\.f");
+
+        string? result = await Shell.Current.DisplayPromptAsync(
+            "Move Border",
+            $"Move border between step {_currentStepIndex + 1} and {_currentStepIndex + 2} (between {TimeSpan.FromSeconds(minEnd):mm\\:ss\\.f} and {TimeSpan.FromSeconds(maxEnd):mm\\:ss\\.f}):",
+            "OK",
+            "Cancel",
+            placeholder: "mm:ss or seconds",
+            initialValue: defaultPosition);
+
+        if (string.IsNullOrWhiteSpace(result) || result == "Cancel")
+            return;
+
+        if (!TryParseTimeString(result, out double newEndPosition))
+            return;
+
+        if (newEndPosition < minEnd || newEndPosition > maxEnd)
+        {
+            _logger.LogWarning("Move border rejected: {NewEnd} outside [{Min}, {Max}]", newEndPosition, minEnd, maxEnd);
+            await Shell.Current.DisplayAlertAsync("Move Border", "New border position is outside the allowed range (both steps must stay at least 1 second).", "OK");
+            return;
+        }
+
+        double delta = newEndPosition - currentEnd;
+        CurrentStep.DurationSeconds += delta;
+        nextStep.DurationSeconds -= delta;
+
+        MphSequence.IsModified = true;
+        OnPropertyChanged(nameof(CurrentStepDurationText));
+        OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+        OnPropertyChanged(nameof(SequenceDurationFormatted));
+        OnPropertyChanged(nameof(TotalDurationSeconds));
+        OnPropertyChanged(nameof(StepInfos));
+
+        _logger.LogInformation("Border moved between steps {Index1} and {Index2}: {OldEnd}s -> {NewEnd}s",
+            _currentStepIndex + 1, _currentStepIndex + 2, currentEnd, newEndPosition);
+
+        await ReloadSequenceOnDeviceAsync();
     }
 
     [RelayCommand]
