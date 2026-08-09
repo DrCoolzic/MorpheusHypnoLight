@@ -59,6 +59,10 @@ public class ModulatorEditor : ContentView
 
     private void OnModulatorChanged()
     {
+        if (Modulator is not null && ReferenceEquals(EditorClipboard.GetCopiedModulatorSource(Title), Modulator))
+        {
+            EditorClipboard.ClearModulator(Title);
+        }
         ModulatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -226,8 +230,11 @@ public class ModulatorEditor : ContentView
     private void RefreshHighlight()
     {
         bool isCopiedSource = Modulator is not null &&
-            ReferenceEquals(EditorClipboard.CopiedModulatorSource, Modulator);
+            ReferenceEquals(EditorClipboard.GetCopiedModulatorSource(Title), Modulator);
         _border.Stroke = isCopiedSource ? CopiedBorderColor : DefaultBorderColor;
+
+        _pasteButton.IsEnabled = Modulator is not null &&
+            EditorClipboard.GetCopiedModulator(Title) is not null;
     }
 
     private void OnCopyClicked(object? sender, EventArgs e)
@@ -242,13 +249,13 @@ public class ModulatorEditor : ContentView
 
     private void OnPasteClicked(object? sender, EventArgs e)
     {
-        if (Modulator is null || EditorClipboard.CopiedModulator is null ||
-            EditorClipboard.CopiedModulatorRole != Title)
+        var copied = EditorClipboard.GetCopiedModulator(Title);
+        if (Modulator is null || copied is null)
         {
             return;
         }
 
-        Modulator.CopyFrom(EditorClipboard.CopiedModulator);
+        Modulator.CopyFrom(copied);
         RebuildEditor();
         OnModulatorChanged();
     }

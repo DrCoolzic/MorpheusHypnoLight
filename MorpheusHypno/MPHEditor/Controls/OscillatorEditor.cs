@@ -43,6 +43,10 @@ public class OscillatorEditor : ContentView
 
     private void OnOscillatorChanged()
     {
+        if (Oscillator is not null && ReferenceEquals(EditorClipboard.CopiedOscillatorSource, Oscillator))
+        {
+            EditorClipboard.ClearOscillator();
+        }
         OscillatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -292,6 +296,9 @@ public class OscillatorEditor : ContentView
         bool isCopiedSource = Oscillator is not null &&
             ReferenceEquals(EditorClipboard.CopiedOscillatorSource, Oscillator);
         _border.Stroke = isCopiedSource ? CopiedBorderColor : DefaultBorderColor;
+
+        _pasteButton.IsEnabled = Oscillator is not null &&
+            EditorClipboard.CopiedOscillator is not null;
     }
 
     private void OnCopyClicked(object? sender, EventArgs e)
