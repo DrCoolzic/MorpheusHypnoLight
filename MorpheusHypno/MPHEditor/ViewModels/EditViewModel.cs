@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using MPHCore.Models;
 using MPHCore.Services;
 using MPHCore.Utilities;
+using MPHEditor.Controls;
 using MPHEditor.Services;
 using MPHEditor.Utilities;
 
@@ -61,6 +62,8 @@ public partial class EditViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CurrentStepIndexDisplay))]
     [NotifyPropertyChangedFor(nameof(CurrentStepDurationText))]
     [NotifyPropertyChangedFor(nameof(CurrentStepPositionFormatted))]
+    [NotifyPropertyChangedFor(nameof(TotalDurationSeconds))]
+    [NotifyPropertyChangedFor(nameof(StepInfos))]
     public partial Sequence? Sequence { get; set; }
 
     /// <summary>
@@ -110,6 +113,30 @@ public partial class EditViewModel : ObservableObject
 
     public int NumberOfSteps => Sequence?.Steps.Count ?? 0;
 
+    /// <summary>
+    /// Total sequence duration in seconds for timeline binding.
+    /// </summary>
+    public double TotalDurationSeconds => Sequence?.DurationSeconds ?? 0;
+
+    /// <summary>
+    /// Step timing info for the timeline control.
+    /// </summary>
+    public List<StepInfo> StepInfos
+    {
+        get
+        {
+            var list = new List<StepInfo>();
+            if (Sequence is null) return list;
+            double pos = 0;
+            foreach (var step in Sequence.Steps)
+            {
+                list.Add(new StepInfo { TimeStart = pos, TimeEnd = pos + step.DurationSeconds });
+                pos += step.DurationSeconds;
+            }
+            return list;
+        }
+    }
+
     public int CurrentStepIndexDisplay => _currentStepIndex + 1;
 
     public Step? CurrentStep => Sequence?.Steps.ElementAtOrDefault(_currentStepIndex);
@@ -136,6 +163,26 @@ public partial class EditViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentPositionFormatted))]
     public partial double CurrentPosition { get; set; }
+
+    /// <summary>
+    /// When position changes (e.g. during playback), update the current step index
+    /// to match the position on the timeline.
+    /// </summary>
+    partial void OnCurrentPositionChanged(double value)
+    {
+        if (Sequence is null) return;
+        double pos = 0;
+        for (int i = 0; i < Sequence.Steps.Count; i++)
+        {
+            pos += Sequence.Steps[i].DurationSeconds;
+            if (value < pos)
+            {
+                if (i != _currentStepIndex)
+                    SetCurrentStepIndex(i);
+                return;
+            }
+        }
+    }
 
     public string CurrentPositionFormatted => TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss");
 
@@ -346,6 +393,8 @@ public partial class EditViewModel : ObservableObject
         MphSequence.IsModified = true;
         OnPropertyChanged(nameof(NumberOfSteps));
         OnPropertyChanged(nameof(SequenceDurationFormatted));
+        OnPropertyChanged(nameof(TotalDurationSeconds));
+        OnPropertyChanged(nameof(StepInfos));
     }
 
     [RelayCommand]
@@ -358,6 +407,8 @@ public partial class EditViewModel : ObservableObject
         MphSequence.IsModified = true;
         OnPropertyChanged(nameof(NumberOfSteps));
         OnPropertyChanged(nameof(SequenceDurationFormatted));
+        OnPropertyChanged(nameof(TotalDurationSeconds));
+        OnPropertyChanged(nameof(StepInfos));
     }
 
     [RelayCommand]
@@ -369,6 +420,8 @@ public partial class EditViewModel : ObservableObject
         MphSequence.IsModified = true;
         OnPropertyChanged(nameof(NumberOfSteps));
         OnPropertyChanged(nameof(SequenceDurationFormatted));
+        OnPropertyChanged(nameof(TotalDurationSeconds));
+        OnPropertyChanged(nameof(StepInfos));
     }
 
     [RelayCommand]
@@ -392,11 +445,6 @@ public partial class EditViewModel : ObservableObject
         {
             await _sequencePlayerService.PausePlayerAsync();
         }
-        else if (PlayerState == PlayerStateEnum.STOPPED)
-        {
-            await _sequencePlayerService.SetPlayerAsync(MphSequence);
-            await _sequencePlayerService.StartPlayerAsync();
-        }
         else
         {
             await _sequencePlayerService.StartPlayerAsync();
@@ -408,6 +456,32 @@ public partial class EditViewModel : ObservableObject
     {
         await _sequencePlayerService.StopPlayerAsync();
     }
+
+    /// <summary>
+    /// Called when the user starts dragging the timeline cursor.
+    /// Pauses playback so the position doesn't fight with the timer loop.
+    /// </summary>
+    [RelayCommand]
+    private async Task TimelineDragStartedAsync(double position)
+    {
+        _wasPlayingBeforeDrag = PlayerState == PlayerStateEnum.PLAYING;
+        if (_wasPlayingBeforeDrag)
+            await _sequencePlayerService.PausePlayerAsync();
+    }
+
+    /// <summary>
+    /// Called when the user finishes dragging the timeline cursor.
+    /// Seeks to the new position and resumes playback if it was playing before the drag.
+    /// </summary>
+    [RelayCommand]
+    private async Task TimelineDragCompletedAsync(double position)
+    {
+        await _sequencePlayerService.SeekToPositionAsync(position);
+        if (_wasPlayingBeforeDrag)
+            await _sequencePlayerService.StartPlayerAsync();
+    }
+
+    private bool _wasPlayingBeforeDrag;
 
     [RelayCommand]
     private async Task ToggleBleAsync()
@@ -473,6 +547,8 @@ public partial class EditViewModel : ObservableObject
         OnPropertyChanged(nameof(CurrentStepDurationText));
         OnPropertyChanged(nameof(CurrentStepPositionFormatted));
         OnPropertyChanged(nameof(SequenceDurationFormatted));
+        OnPropertyChanged(nameof(TotalDurationSeconds));
+        OnPropertyChanged(nameof(StepInfos));
         MphSequence.IsModified = true;
 
         _logger.LogInformation("Step {Index} duration changed from {Old}s to {New}s",

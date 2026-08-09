@@ -16,7 +16,7 @@
     </ContentPage.Resources>
 
     <ScrollView>
-        <VerticalStackLayout Padding="10" Spacing="10">
+        <VerticalStackLayout Padding="10" Spacing="10" BackgroundColor="#454545">
 
             <!-- Step editor -->
             <controls:StepEditor Step="{Binding CurrentStep}"
@@ -168,9 +168,15 @@
                              BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF" />
             </Grid>
 
-            <!-- TODO: Waveform + timeline placeholder -->
-            <Label Text="Waveform / timeline will be added here" HorizontalOptions="Center" TextColor="Gray" />
-
+            <!-- Timeline -->
+            <controls:PositionTimelineControl
+                Steps="{Binding StepInfos}"
+                TotalDuration="{Binding TotalDurationSeconds}"
+                Position="{Binding CurrentPosition, Mode=TwoWay}"
+                DragStartedCommand="{Binding TimelineDragStartedCommand}"
+                DragCompletedCommand="{Binding TimelineDragCompletedCommand}"
+                HeightRequest="60"
+                HorizontalOptions="Fill" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
