@@ -196,12 +196,18 @@ public partial class EditViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditDuration))]
+    [NotifyPropertyChangedFor(nameof(CanEditStructure))]
     public partial PlayerStateEnum PlayerState { get; set; } = PlayerStateEnum.STOPPED;
 
     /// <summary>
     /// Duration entry is disabled while playing to avoid timeline inconsistency.
     /// </summary>
     public bool CanEditDuration => PlayerState != PlayerStateEnum.PLAYING;
+
+    /// <summary>
+    /// Structural commands (Insert/Append/Delete/Cut/Move/Load/Randomize) are disabled while playing.
+    /// </summary>
+    public bool CanEditStructure => PlayerState != PlayerStateEnum.PLAYING;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BleIcon))]
@@ -442,11 +448,13 @@ public partial class EditViewModel : ObservableObject
 
     /// <summary>
     /// Schedules a debounced BLE UpdateStep command for the current step.
+    /// Only sends when the device has an active session (Play or Pause, not Stop).
     /// </summary>
     /// <param name="seekAfterUpdate">If true, sends a Seek command after the update to resync firmware position.</param>
     private void ScheduleStepUpdate(bool seekAfterUpdate = false)
     {
         if (Sequence is null || CurrentStep is null) return;
+        if (PlayerState == PlayerStateEnum.STOPPED) return;
 
         _stepUpdateDebounceCts?.Cancel();
         _stepUpdateDebounceCts?.Dispose();
@@ -554,6 +562,7 @@ public partial class EditViewModel : ObservableObject
     private async Task ReloadSequenceOnDeviceAsync()
     {
         if (Sequence is null) return;
+        if (PlayerState == PlayerStateEnum.STOPPED) return;
         try
         {
             await _bleService.LoadSequenceAsync(Sequence);

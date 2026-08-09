@@ -12,6 +12,30 @@
     <ContentPage.Resources>
         <ResourceDictionary>
             <converters:PlayImageConverter x:Key="PlayImageConverter" />
+            <Style x:Key="EditStepButtonStyle" TargetType="ImageButton">
+                <Setter Property="HeightRequest" Value="35" />
+                <Setter Property="WidthRequest" Value="35" />
+                <Setter Property="BorderColor" Value="Blue" />
+                <Setter Property="BorderWidth" Value="1" />
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="BackgroundColor" Value="#9999FF" />
+                <Setter Property="VisualStateManager.VisualStateGroups">
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+                            <VisualState x:Name="Normal">
+                                <VisualState.Setters>
+                                    <Setter Property="Opacity" Value="1.0" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Disabled">
+                                <VisualState.Setters>
+                                    <Setter Property="Opacity" Value="0.3" />
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </ContentPage.Resources>
 
@@ -66,28 +90,9 @@
                 <ImageButton Grid.Column="13" Source="save.png" Margin="0,0,5,0" 
                              Command="{Binding SaveSequenceCommand}"
                              ToolTipProperties.Text="Save sequence"
-                             HeightRequest="35" WidthRequest="35"
-                             HorizontalOptions="End"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" Padding="3"
+                             HorizontalOptions="End" Padding="3"
                              IsEnabled="{Binding CanSave}"
-                             BackgroundColor="#9999FF">
-                    <VisualStateManager.VisualStateGroups>
-                        <VisualStateGroupList>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal">
-                                    <VisualState.Setters>
-                                        <Setter Property="Opacity" Value="1.0" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Property="Opacity" Value="0.3" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateGroupList>
-                    </VisualStateManager.VisualStateGroups>
-                </ImageButton>
+                             Style="{StaticResource EditStepButtonStyle}" />
             </Grid>
 
             <!-- Step navigation and edit commands -->
@@ -119,33 +124,31 @@
                            HorizontalOptions="Center" />
                 </Border>
 
-                <!-- Edit step commands -->
+                <!-- Edit step commands (disabled during Play) -->
                 <ImageButton Grid.Column="9" Source="load.png" Command="{Binding LoadStepCommand}" Padding="3"
-                            ToolTipProperties.Text="Insert step" HeightRequest="35" WidthRequest="35"
-                            BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                            IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                            ToolTipProperties.Text="Load step" />
                 <ImageButton Grid.Column="10" Source="insert.png" Command="{Binding InsertStepCommand}"
-                             ToolTipProperties.Text="Insert step" HeightRequest="35" WidthRequest="35"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                             ToolTipProperties.Text="Insert step" />
                 <ImageButton Grid.Column="11" Source="append.png" Command="{Binding AppendStepCommand}"
-                             ToolTipProperties.Text="Append step" HeightRequest="35" WidthRequest="35"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                             ToolTipProperties.Text="Append step" />
                 <ImageButton Grid.Column="12" Source="delete.png" Command="{Binding DeleteStepCommand}" Padding="5"
-                             ToolTipProperties.Text="Delete step" HeightRequest="35" WidthRequest="35"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
-                <ImageButton Grid.Column="13" Source="cut.png" Command="{Binding CutStepCommand}"
-                             ToolTipProperties.Text="Cut step at cursor position" Padding="4"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5"
-                             HeightRequest="35" WidthRequest="35" Margin="0"  BackgroundColor="#9999FF" />
-                <ImageButton Grid.Column="14" Source="move.png" Command="{Binding MoveBorderCommand}"
-                             ToolTipProperties.Text="Move border separating current and next step"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" Padding="0"
-                             HeightRequest="35" WidthRequest="35" Margin="0" BackgroundColor="#9999FF"/>
+                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                             ToolTipProperties.Text="Delete step" />
+                <ImageButton Grid.Column="13" Source="cut.png" Command="{Binding CutStepCommand}" Padding="4"
+                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                             ToolTipProperties.Text="Cut step at cursor position" />
+                <ImageButton Grid.Column="14" Source="move.png" Command="{Binding MoveBorderCommand}" Padding="0"
+                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                             ToolTipProperties.Text="Move border separating current and next step" />
                 <ImageButton Grid.Column="15" Source="dice.png" Command="{Binding RandomizeStepCommand}" Padding="3"
-                             ToolTipProperties.Text="Randomize step" HeightRequest="35" WidthRequest="35"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" />
+                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                             ToolTipProperties.Text="Randomize step" />
                 <ImageButton Grid.Column="16" Source="properties.png" Command="{Binding SetRandomPropertiesCommand}" Padding="5"
-                             ToolTipProperties.Text="Randomize properties" HeightRequest="35" WidthRequest="35"
-                             BorderColor="Blue" BorderWidth="1" CornerRadius="5" BackgroundColor="#9999FF" Margin="0,0,5,0"/>
+                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
+                             Margin="0,0,5,0" ToolTipProperties.Text="Randomize properties" />
             </Grid>
 
             <!-- Player controls -->
