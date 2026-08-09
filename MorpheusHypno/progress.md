@@ -1,21 +1,25 @@
-MorpheusHypno - Progress Notes
-===============================
-Last updated: 2026-08-05
+# MorpheusHypno - Progress Notes
+
+Last updated: 2026-08-08
 
 ## Session summary (Editor/Player mode + MainPage UI)
 
 ### 1. HTML rendering in sequence summary
+
 - Added `MPHEditor/Converters/HtmlToFormattedStringConverter.cs`: parses simple HTML
   (via HtmlAgilityPack) into a `FormattedString` (bold/italic/br/p supported).
 - Wired into `MainPage.xaml` (`DisplaySummary` label uses `FormattedText` + this converter).
 
 ### 2. RealtimeEditorPage scroll fix
+
 - `RealtimeEditorPage.xaml`: wrapped the 5-oscillator `StepEditor` in a `ScrollView`
   (Play/Stop buttons stay fixed at top). Confirmed working on a Tab S6 Lite (10.4",
   1200x2000) where oscillator 5 was previously clipped with no way to reach it.
 
 ### 3. Editor vs Player mode mechanism (single project, no code duplication)
+
 Decision history (see chat for full reasoning):
+
 - Rejected: two separate .csproj (too much duplication risk).
 - Rejected: platform-based flag (Windows=Editor, Android=Player) - too rigid.
 - CHOSEN: dynamic window-width threshold (600 dp). Single source of truth:
@@ -38,6 +42,7 @@ Decision history (see chat for full reasoning):
   support becomes a priority again.
 
 ### 4. MainPage.xaml UI changes (editor-only affordances)
+
 - Collection row: `Add`/`Delete` buttons added, `IsVisible="{Binding IsEditorMode}"`,
   bound to `AddProgramCommand`/`DeleteProgramCommand` (stubs) in `MainViewModel`.
 - Per-sequence expanded row: 3 `ImageButton`s (plus.png / edit.png / play.png) bound to
@@ -57,11 +62,13 @@ Decision history (see chat for full reasoning):
   mind once `AddSequenceCommand`/`DeleteSequenceCommand` are actually implemented.
 
 ## All RelayCommand stubs added to MainViewModel.cs (empty, TODO comments)
+
 - `AddProgramCommand` / `DeleteProgramCommand` (collection add/delete)
 - `AddSequenceCommand` / `DeleteSequenceCommand` (sequence add/delete)
 - `PlaylistCommand(MPHSequence)` / `GoToEditCommand(MPHSequence)` / `GoToPlayCommand(MPHSequence)`
 
 ## Pending / next steps (not started)
+
 - Implement the actual logic behind all the stub commands above.
 - Decide on real navigation target/mechanism for `GoToEditCommand` (presumably a future
   `EditorPage`, not yet created) and `GoToPlayCommand`.
@@ -77,6 +84,7 @@ last change in this session.
 
 Copied `PlayerPage.xaml`, `PlayerPage.xaml.cs`, `PlayerViewModel.cs` from the old Morpheus
 project and adapted them in place (kept the same file names/locations):
+
 - `MPHEditor/ViewModels/PlayerViewModel.cs`: renamed namespaces (`MPEditor.ViewModel` ->
   `MPHEditor.ViewModels`), `DmSequence` -> `MPHSequence`, `BaseViewModel` -> `ObservableObject`.
   Removed Category/Level display, language picker/`ILanguageService`/`CustomPickerPopup`
@@ -109,6 +117,7 @@ project and adapted them in place (kept the same file names/locations):
 Build status: solution builds successfully after this adaptation.
 
 Deferred/not implemented in this pass:
+
 - `MainPage.NeedsRefresh` static-flag refresh mechanism from the old project was dropped -
   not needed since `MPHSequence`/`Userdata` are shared references between `MainViewModel`'s
   `Sequences` collection and the `PlayerViewModel`, so rating changes are reflected in the
@@ -120,6 +129,7 @@ Deferred/not implemented in this pass:
 ## Player mode functional milestone (2026-08-06)
 
 The player mode can be considered fully functional after end-to-end validation on Android:
+
 - Editor-only controls are correctly hidden in player mode (no Realtime Editor flyout, no edit button).
 - MainPage -> PlayerPage navigation passes the selected `MPHSequence` and loads it.
 - BLE connection, sequence upload, playback, and audio are working.
@@ -131,6 +141,7 @@ Build status: solution builds successfully and has been validated on device.
 ## Session 2026-08-06 (suite): RealtimeEditor auto-play fix + Copy/Paste plan
 
 ### Terminé
+
 - Correction du passage auto en mode Play quand on modifie un parametre d'oscillateur en Stop.
   - Fichier: `MPHEditor/ViewModels/RealtimeEditorViewModel.cs`.
   - Ajout propriete `IsPlaying` (true apres `PlayAsync`, false apres `StopAsync`).
@@ -140,6 +151,7 @@ Build status: solution builds successfully and has been validated on device.
 ### En cours / a faire prochaine session : Copy/Paste Modulateur & Oscillateur
 
 Objectif demande par l'utilisateur:
+
 1. Copy/Paste d'un modulateur (Freq, Bright ou Duty) vers un modulateur du MEME role
    dans un autre oscillateur (ex: Duty -> Duty uniquement).
 2. Copy/Paste d'un oscillateur complet (waveform, phase, + les 3 modulateurs) vers un
@@ -209,6 +221,7 @@ Plan valide avec l'utilisateur (voir conversation Cascade pour details complets)
    - Plus d'exception levee pour annuler un debounce, tout en gardant un delai de 200 ms.
 
 ### Remarques / notes
+
 - Le paste du modulateur s'effectue sur un **clone fige au moment du copy** (comportement presse-papier classique), pas sur les valeurs actuelles si la source a ete modifiee entre-temps.
 - Future amelioration discutee: commande de suppression de steps sauvegardes (deferred).
 - Build valide pour les deux cibles (`net10.0-android` et `net10.0-windows10.0.19041.0`).
@@ -225,4 +238,56 @@ Plan valide avec l'utilisateur (voir conversation Cascade pour details complets)
    - `MPHEditor/Pages/RealtimeEditorPage.xaml`: alignement du `StepEditor` sur la gauche de la fenetre en l'entourant d'un `HorizontalStackLayout` dans le `ScrollView`.
 
 ### Prochain gros travail
+
 - Page d'edition (sequence editor / step editor avance) - a planifier en prochaine session.
+
+## Session 2026-08-08: EditPage refinements and functionality
+
+### Completed
+
+1. **Editable step duration (`CurrentStepDurationText`)**:
+   - Changed `CurrentStepDuration` (TimeSpan, read-only) to `CurrentStepDurationText` (string, TwoWay).
+   - `ConfirmStepDurationChange(string?)`: parses user input as seconds (`130`) or `mm:ss` (`02:10`), validates, updates `CurrentStep.DurationSeconds`, refreshes `SequenceDurationFormatted` and `CurrentStepPositionFormatted`, sets `IsModified = true`.
+   - Triggered by both `Completed` (Enter) and `Unfocused` (focus lost) events on the Entry.
+
+2. **Step position display format**:
+   - `CurrentStepPositionFormatted` now shows `start - end` (e.g., `00:10 - 00:30`).
+
+3. **LoadStep command**:
+   - Reused same logic as `RealtimeEditorViewModel.LoadStepAsync`: lists saved `.json` steps from `AppDirectories.GetStepsDirectory()`, displays `ActionSheet`, loads selected step into current step index.
+   - Preserves the current step's duration (only oscillator parameters are replaced).
+
+4. **Sound icon and audio duration**:
+   - Added `SoundIcon` property (returns `sound.png` or `nosound.png` based on `MphSequence.HasAudio`).
+   - Added `SoundDurationFormatted` property (displays audio duration as `mm:ss` or `--:--`).
+   - Added `AudioDuration` property to `ISequencePlayerService` / `SequencePlayerService` (reads from `_audioPlayer.Duration`).
+   - `OnMphSequenceChangedAsync` calls `SetPlayerAsync` at load time to initialize audio info.
+
+5. **Play/Pause button fixes**:
+   - **Missing icon**: `EditPage.xaml` was missing the `PlayImageConverter` resource declaration. Added `xmlns:converters` and `ResourceDictionary` with `PlayImageConverter`.
+   - **Pause not working**: `StartPlayerAsync` awaits `ContinueTimerAsync()` which loops for the entire playback. Default `[RelayCommand]` on async Task disables the command during execution. Fixed with `[RelayCommand(AllowConcurrentExecutions = true)]`.
+
+6. **UI tweaks made by user**:
+   - Rounded border radius reduced to 5 on all Border elements.
+   - Added buttons: LoadStep, CutStep, MoveBorder (stubs).
+   - Moved BLE toggle icon to player row.
+   - Added brightness value label next to slider.
+   - Added columns for audio icon/duration in player row.
+
+### Stub commands added (to implement later)
+
+- `CutStep()` - cut step at cursor position
+- `MoveBorder()` - move border between current and next step
+- `RandomizeStep()` - randomize step parameters
+- `SetRandomProperties()` - set randomization properties
+
+### Build status
+
+Solution builds successfully for both targets (`net10.0-android` and `net10.0-windows10.0.19041.0`).
+
+### Remaining work (see todo.md)
+
+- Waveform with overlaid timeline (import from Morpheus)
+- CutStep, MoveBorder, RandomizeStep, RandomizeProperties implementations
+- Add Sound to sequence
+- Edit Metadata (consider simplifying bilingual metadata to single-language)
