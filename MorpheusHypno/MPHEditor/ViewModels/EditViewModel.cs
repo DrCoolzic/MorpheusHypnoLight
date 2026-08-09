@@ -117,7 +117,7 @@ public partial class EditViewModel : ObservableObject
 
     public string SequenceCreatedAtFormatted => Sequence?.CreatedAt?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
 
-    public string SequenceDurationFormatted => TimeSpan.FromSeconds(Sequence?.DurationSeconds ?? 0).ToString(@"mm\:ss");
+    public string SequenceDurationFormatted => TimeSpan.FromSeconds(Sequence?.DurationSeconds ?? 0).ToString(@"mm\:ss\.f");
 
     public int NumberOfSteps => Sequence?.Steps.Count ?? 0;
 
@@ -151,7 +151,7 @@ public partial class EditViewModel : ObservableObject
 
     public string CurrentStepDurationText
     {
-        get => TimeSpan.FromSeconds(CurrentStep?.DurationSeconds ?? 0).ToString(@"mm\:ss");
+        get => TimeSpan.FromSeconds(CurrentStep?.DurationSeconds ?? 0).ToString(@"mm\:ss\.f");
         set { /* parsed in ConfirmStepDurationChange */ }
     }
 
@@ -159,12 +159,12 @@ public partial class EditViewModel : ObservableObject
     {
         get
         {
-            if (Sequence is null || CurrentStep is null) return "00:00 - 00:00";
+            if (Sequence is null || CurrentStep is null) return "00:00.0 - 00:00.0";
             double start = 0;
             for (int i = 0; i < _currentStepIndex; i++)
                 start += Sequence.Steps[i].DurationSeconds;
             double end = start + CurrentStep.DurationSeconds;
-            return $"{TimeSpan.FromSeconds(start):mm\\:ss} - {TimeSpan.FromSeconds(end):mm\\:ss}";
+            return $"{TimeSpan.FromSeconds(start):mm\\:ss\\.f} - {TimeSpan.FromSeconds(end):mm\\:ss\\.f}";
         }
     }
 
@@ -192,7 +192,7 @@ public partial class EditViewModel : ObservableObject
         }
     }
 
-    public string CurrentPositionFormatted => TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss");
+    public string CurrentPositionFormatted => TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss\.f");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditDuration))]
@@ -810,11 +810,11 @@ public partial class EditViewModel : ObservableObject
             stepStart += Sequence.Steps[i].DurationSeconds;
 
         double stepEnd = stepStart + CurrentStep.DurationSeconds;
-        string defaultCutPosition = TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss");
+        string defaultCutPosition = TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss\.f");
 
         string? result = await Shell.Current.DisplayPromptAsync(
             "Cut Step",
-            $"Cut the current step at position (between {TimeSpan.FromSeconds(stepStart):mm\\:ss} and {TimeSpan.FromSeconds(stepEnd):mm\\:ss}):",
+            $"Cut the current step at position (between {TimeSpan.FromSeconds(stepStart):mm\\:ss\\.f} and {TimeSpan.FromSeconds(stepEnd):mm\\:ss\\.f}):",
             "OK",
             "Cancel",
             placeholder: "mm:ss or seconds",
