@@ -21,6 +21,7 @@ public partial class EditViewModel : ObservableObject
     private readonly IAudioPeakExtractor _peakExtractor;
 
     private int _currentStepIndex;
+    private CancellationTokenSource? _brightnessDebounceCts;
 
     private MPHSequence? _currentMphSequence;
 
@@ -214,6 +215,37 @@ public partial class EditViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int BrightnessValue { get; set; } = 80;
+
+    /// <summary>
+    /// Debounce delay before sending a BLE brightness command, to avoid flooding
+    /// the device while the user drags the slider.
+    /// </summary>
+    private const int BrightnessDebounceMs = 200;
+
+    partial void OnBrightnessValueChanged(int value)
+    {
+        _brightnessDebounceCts?.Cancel();
+        _brightnessDebounceCts?.Dispose();
+        _brightnessDebounceCts = new CancellationTokenSource();
+
+        _ = DebouncedSendBrightnessAsync(value, _brightnessDebounceCts.Token);
+    }
+
+    private async Task DebouncedSendBrightnessAsync(int value, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(BrightnessDebounceMs, token);
+            if (token.IsCancellationRequested) return;
+            await _bleService.SendBrightnessAsync(value);
+            _logger.LogInformation("Brightness changed to: {Value}", value);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating brightness");
+        }
+    }
 
     partial void OnMphSequenceChanged(MPHSequence? value)
     {
@@ -647,4 +679,9 @@ public partial class EditViewModel : ObservableObject
 
     }
 
+    [RelayCommand]
+    private void AddAudio()
+    {
+
+    }
 }
