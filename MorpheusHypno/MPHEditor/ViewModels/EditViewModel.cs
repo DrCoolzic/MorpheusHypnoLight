@@ -22,6 +22,7 @@ public partial class EditViewModel : ObservableObject
 
     private int _currentStepIndex;
     private CancellationTokenSource? _brightnessDebounceCts;
+    private CancellationTokenSource? _stepUpdateDebounceCts;
 
     private MPHSequence? _currentMphSequence;
 
@@ -194,7 +195,13 @@ public partial class EditViewModel : ObservableObject
     public string CurrentPositionFormatted => TimeSpan.FromSeconds(CurrentPosition).ToString(@"mm\:ss");
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditDuration))]
     public partial PlayerStateEnum PlayerState { get; set; } = PlayerStateEnum.STOPPED;
+
+    /// <summary>
+    /// Duration entry is disabled while playing to avoid timeline inconsistency.
+    /// </summary>
+    public bool CanEditDuration => PlayerState != PlayerStateEnum.PLAYING;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BleIcon))]
@@ -417,6 +424,11 @@ public partial class EditViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Debounce delay before sending an UpdateStep BLE command.
+    /// </summary>
+    private const int StepUpdateDebounceMs = 300;
+
     [RelayCommand]
     private void StepChanged()
     {
@@ -424,6 +436,47 @@ public partial class EditViewModel : ObservableObject
         {
             MphSequence.IsModified = true;
             _logger.LogDebug("Step changed, sequence marked as modified");
+        }
+        ScheduleStepUpdate();
+    }
+
+    /// <summary>
+    /// Schedules a debounced BLE UpdateStep command for the current step.
+    /// </summary>
+    /// <param name="seekAfterUpdate">If true, sends a Seek command after the update to resync firmware position.</param>
+    private void ScheduleStepUpdate(bool seekAfterUpdate = false)
+    {
+        if (Sequence is null || CurrentStep is null) return;
+
+        _stepUpdateDebounceCts?.Cancel();
+        _stepUpdateDebounceCts?.Dispose();
+        _stepUpdateDebounceCts = new CancellationTokenSource();
+
+        int stepIndex = _currentStepIndex;
+        Step step = CurrentStep;
+        double positionMs = CurrentPosition * 1000.0;
+        _ = DebouncedSendStepUpdateAsync(stepIndex, step, seekAfterUpdate, positionMs, _stepUpdateDebounceCts.Token);
+    }
+
+    private async Task DebouncedSendStepUpdateAsync(int stepIndex, Step step, bool seekAfter, double positionMs, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(StepUpdateDebounceMs, token);
+            if (token.IsCancellationRequested) return;
+            await _bleService.UpdateStepAsync(stepIndex, step);
+            _logger.LogInformation("BLE UpdateStep sent for step {Index}", stepIndex);
+
+            if (seekAfter)
+            {
+                await _bleService.SeekAsync((int)positionMs);
+                _logger.LogInformation("BLE Seek sent to {PositionMs}ms after step update", (int)positionMs);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error sending BLE UpdateStep for step {Index}", stepIndex);
         }
     }
 
@@ -457,11 +510,7 @@ public partial class EditViewModel : ObservableObject
         var newStep = CurrentStep?.Clone() ?? new Step { DurationSeconds = 1.0 };
         Sequence.Steps.Add(newStep);
         SetCurrentStepIndex(Sequence.Steps.Count - 1);
-        MphSequence.IsModified = true;
-        OnPropertyChanged(nameof(NumberOfSteps));
-        OnPropertyChanged(nameof(SequenceDurationFormatted));
-        OnPropertyChanged(nameof(TotalDurationSeconds));
-        OnPropertyChanged(nameof(StepInfos));
+        OnSequenceStructureChanged();
     }
 
     [RelayCommand]
@@ -471,11 +520,7 @@ public partial class EditViewModel : ObservableObject
         var newStep = CurrentStep?.Clone() ?? new Step { DurationSeconds = 1.0 };
         Sequence.Steps.Insert(_currentStepIndex, newStep);
         SetCurrentStepIndex(_currentStepIndex);
-        MphSequence.IsModified = true;
-        OnPropertyChanged(nameof(NumberOfSteps));
-        OnPropertyChanged(nameof(SequenceDurationFormatted));
-        OnPropertyChanged(nameof(TotalDurationSeconds));
-        OnPropertyChanged(nameof(StepInfos));
+        OnSequenceStructureChanged();
     }
 
     [RelayCommand]
@@ -484,11 +529,47 @@ public partial class EditViewModel : ObservableObject
         if (Sequence is null || MphSequence is null || Sequence.Steps.Count <= 1) return;
         Sequence.Steps.RemoveAt(_currentStepIndex);
         SetCurrentStepIndex(Math.Min(_currentStepIndex, Sequence.Steps.Count - 1));
-        MphSequence.IsModified = true;
+        OnSequenceStructureChanged();
+    }
+
+    /// <summary>
+    /// Called after any structural change (insert/append/delete/cut).
+    /// Updates local UI state and reloads the full sequence on the device.
+    /// </summary>
+    private void OnSequenceStructureChanged()
+    {
+        MphSequence!.IsModified = true;
         OnPropertyChanged(nameof(NumberOfSteps));
         OnPropertyChanged(nameof(SequenceDurationFormatted));
         OnPropertyChanged(nameof(TotalDurationSeconds));
         OnPropertyChanged(nameof(StepInfos));
+        RecalculateCurrentStepFromPosition();
+        _ = ReloadSequenceOnDeviceAsync();
+    }
+
+    /// <summary>
+    /// Sends the full sequence to the device. If paused, also sends a seek
+    /// to maintain the current playback position.
+    /// </summary>
+    private async Task ReloadSequenceOnDeviceAsync()
+    {
+        if (Sequence is null) return;
+        try
+        {
+            await _bleService.LoadSequenceAsync(Sequence);
+            _logger.LogInformation("Full sequence reloaded on device after structural change");
+
+            if (PlayerState == PlayerStateEnum.PAUSED)
+            {
+                int positionMs = (int)(CurrentPosition * 1000.0);
+                await _bleService.SeekAsync(positionMs);
+                _logger.LogInformation("Seek sent to {PositionMs}ms after sequence reload", positionMs);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error reloading sequence on device");
+        }
     }
 
     [RelayCommand]
@@ -620,6 +701,48 @@ public partial class EditViewModel : ObservableObject
 
         _logger.LogInformation("Step {Index} duration changed from {Old}s to {New}s",
             _currentStepIndex + 1, oldDuration, newDurationSeconds);
+
+        // Recalculate which step the cursor is now in after the duration change
+        RecalculateCurrentStepFromPosition();
+
+        // In pause mode, send seek after update so firmware repositions correctly
+        bool seekAfter = PlayerState == PlayerStateEnum.PAUSED;
+        ScheduleStepUpdate(seekAfter);
+    }
+
+    /// <summary>
+    /// Recalculates _currentStepIndex based on CurrentPosition after a duration change.
+    /// </summary>
+    private void RecalculateCurrentStepFromPosition()
+    {
+        if (Sequence is null) return;
+        double pos = 0;
+        for (int i = 0; i < Sequence.Steps.Count; i++)
+        {
+            pos += Sequence.Steps[i].DurationSeconds;
+            if (CurrentPosition < pos)
+            {
+                if (i != _currentStepIndex)
+                {
+                    _currentStepIndex = i;
+                    OnPropertyChanged(nameof(CurrentStepIndexDisplay));
+                    OnPropertyChanged(nameof(CurrentStep));
+                    OnPropertyChanged(nameof(CurrentStepDurationText));
+                    OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+                }
+                return;
+            }
+        }
+        // Position beyond last step — clamp to last
+        int lastIdx = Sequence.Steps.Count - 1;
+        if (_currentStepIndex != lastIdx)
+        {
+            _currentStepIndex = lastIdx;
+            OnPropertyChanged(nameof(CurrentStepIndexDisplay));
+            OnPropertyChanged(nameof(CurrentStep));
+            OnPropertyChanged(nameof(CurrentStepDurationText));
+            OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+        }
     }
 
 
