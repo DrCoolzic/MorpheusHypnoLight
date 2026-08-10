@@ -412,21 +412,9 @@ public partial class EditViewModel : ObservableObject
         try
         {
             _logger.LogInformation("Reloading original sequence from {DirPath}", MphSequence.DirPath);
-            MphSequence.Sequence = await _mes.LoadSequenceAsync(MphSequence.DirPath);
+            MphSequence.Sequence = null;
             MphSequence.IsModified = false;
-
-            OnPropertyChanged(nameof(Sequence));
-            OnPropertyChanged(nameof(SequenceName));
-            OnPropertyChanged(nameof(SequenceAuthor));
-            OnPropertyChanged(nameof(SequenceVersion));
-            OnPropertyChanged(nameof(SequenceCreatedAtFormatted));
-            OnPropertyChanged(nameof(SequenceDurationFormatted));
-            OnPropertyChanged(nameof(NumberOfSteps));
-            OnPropertyChanged(nameof(CurrentStep));
-            OnPropertyChanged(nameof(CurrentStepIndexDisplay));
-            OnPropertyChanged(nameof(CurrentStepDurationText));
-            OnPropertyChanged(nameof(CurrentStepPositionFormatted));
-            OnPropertyChanged(nameof(CanSave));
+            await OnMphSequenceChangedAsync(MphSequence);
         }
         catch (Exception ex)
         {
