@@ -151,10 +151,12 @@ public static class CompactSequenceEncoder
                 WriteUInt16Le(buffer, QuantizeFrequency(lfoFrequency));
                 double low = RequireLow(modulator, fieldName);
                 double high = RequireHigh(modulator, fieldName);
-                if (low > high)
-                    throw new InvalidOperationException($"{fieldName} LFO modulator requires 'Low' <= 'High'.");
-                buffer.Add(QuantizeNormalized(low));
-                buffer.Add(QuantizeNormalized(high));
+                // Low and High are just the two bounds of the LFO; allow the user to
+                // enter them in any order by treating them as min/max on the wire.
+                double min = Math.Min(low, high);
+                double max = Math.Max(low, high);
+                buffer.Add(QuantizeNormalized(min));
+                buffer.Add(QuantizeNormalized(max));
                 break;
 
             default:

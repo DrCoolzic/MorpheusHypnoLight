@@ -540,8 +540,8 @@ public class ModulatorEditor : ContentView
             });
 
         AddRotaryColumn("Freq", frequencyButton);
-        AddRotaryColumn("Low", lowButton);
-        AddRotaryColumn("High", highButton);
+        AddRotaryColumn("Limit", lowButton);
+        AddRotaryColumn("Limit", highButton);
     }
 
     private void AddRotaryColumn(string title, RotaryButton button)

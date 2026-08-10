@@ -342,3 +342,8 @@ Solution builds successfully for both targets (`net10.0-android` and `net10.0-wi
 3. **Play from stopped pushes latest step edits to the device** (`MPHEditor/ViewModels/EditViewModel.cs`):
    - `PlayPausePlayerAsync` now sends `UpdateStepAsync` for the current step and `SendBrightnessAsync` before calling `StartPlayerAsync` when starting from the stopped state.
    - This ensures edits made while stopped are reflected on the device instead of playing the previously loaded values.
+
+4. **LFO Low/High crash fix** (`MPHCore/Utilities/CompactSequenceEncoder.cs` and `MPHEditor/Controls/ModulatorEditor.cs`):
+   - `CompactSequenceEncoder.WriteLevelModulator` now treats LFO `Low`/`High` as unordered bounds and swaps them when `Low > High`, instead of throwing `InvalidOperationException`.
+   - The visible LFO rotary labels in `ModulatorEditor.BuildLfoEditor` are now both "Limit", reflecting that the two values are simply the bounds between which the LFO oscillates.
+   - Fixes the crash observed when loading a sequence whose LFO modulator had the lower bound greater than the upper bound.
