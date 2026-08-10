@@ -347,3 +347,19 @@ Solution builds successfully for both targets (`net10.0-android` and `net10.0-wi
    - `CompactSequenceEncoder.WriteLevelModulator` now treats LFO `Low`/`High` as unordered bounds and swaps them when `Low > High`, instead of throwing `InvalidOperationException`.
    - The visible LFO rotary labels in `ModulatorEditor.BuildLfoEditor` are now both "Limit", reflecting that the two values are simply the bounds between which the LFO oscillates.
    - Fixes the crash observed when loading a sequence whose LFO modulator had the lower bound greater than the upper bound.
+
+5. **Add Sequence command** (`MPHEditor/ViewModels/MainViewModel.cs`):
+   - `AddSequence` now prompts the user for a name, creates a unique safe folder under the selected collection, builds a default 1-second `Sequence` with 5 default oscillators, creates the `SequenceMetadata`, wraps it in an `MPHSequence`, and saves `metadata.json` and `sequence.json` via `IMPHElementService`.
+   - The new sequence is added to the collection, the UI list is refreshed, and the editor is navigated to with the new `MPHSequence`.
+
+6. **StringNormalizer keeps spaces in folder names** (`MPHCore/Utilities/StringNormalizer.cs`):
+   - `NormalizeString` now keeps spaces and only replaces other non-alphanumeric characters with underscores.
+   - Leading and trailing spaces (and underscores) are trimmed, including after truncation in `ToSafeFolderName`, to avoid invalid folder names on Windows.
+
+7. **Delete Sequence command** (`MPHEditor/ViewModels/MainViewModel.cs`):
+   - `DeleteSequence` now confirms with the user, removes the selected `MPHSequence` from the collection and UI, deletes the sequence directory recursively, and notifies on success or failure.
+
+8. **Add and Delete collection commands** (`MPHEditor/ViewModels/MainViewModel.cs` and `MPHCore/Services/MPHElementService.cs`):
+   - `AddCollection` prompts for a collection name, creates the safe folder under the `collections` root, creates an empty `MPHCollection`, adds it to the root and UI lists (sorted), and selects it.
+   - `DeleteCollection` confirms, removes the selected `MPHCollection` from the root and UI, deletes the directory recursively, and selects the next collection.
+   - `MPHElementService.LoadCollectionsAsync` now loads every `collections` subdirectory, even if it contains no sequences, so that empty newly created collections persist across reloads.

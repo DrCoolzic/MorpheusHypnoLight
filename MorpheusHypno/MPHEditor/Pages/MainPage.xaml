@@ -22,8 +22,8 @@
                             ItemDisplayBinding="{Binding DirName}"
                             SelectedItem="{Binding SelectedCollection, Mode=TwoWay}"
                             Margin="5,0,0,0" FontSize="20" VerticalOptions="Center" />
-            <Button Grid.Column="2" Text="Add" IsVisible="{Binding IsEditorMode}" Command="{Binding AddProgramCommand}"/>
-            <Button Grid.Column="3" Text="Delete" IsVisible="{Binding IsEditorMode}" Command="{Binding DeleteProgramCommand}" />
+            <Button Grid.Column="2" Text="Add" IsVisible="{Binding IsEditorMode}" Command="{Binding AddCollectionCommand}"/>
+            <Button Grid.Column="3" Text="Delete" IsVisible="{Binding IsEditorMode}" Command="{Binding DeleteCollectionCommand}" />
         </Grid>
 
         <!-- Sequence List -->
@@ -94,13 +94,15 @@
         </CollectionView>
 
         <!-- Sequence Count / Add-Delete / Bluetooth Status Icon -->
-        <Grid Grid.Row="2" ColumnDefinitions="Auto, Auto, Auto, *, Auto">
-            <Label Grid.Column="0" Text="{Binding Sequences.Count, StringFormat='{0} Sequences'}"
-                            FontSize="14"
-                            VerticalOptions="Center"
-                            HorizontalOptions="Start" />
-            <Button Grid.Column="1" Text="Add" IsVisible="{Binding IsEditorMode}" Command="{Binding AddSequenceCommand}" />
-            <Button Grid.Column="2" Text="Delete" IsVisible="{Binding IsEditorMode}" Command="{Binding DeleteSequenceCommand}" />
+        <Grid Grid.Row="2" ColumnDefinitions="Auto, Auto, Auto, *, Auto" Margin="5" ColumnSpacing="10">
+            <Border Grid.Column="0" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="50">
+                <Label Grid.Column="2" Text="{Binding Sequences.Count, StringFormat='{0} Sequences'}" WidthRequest="150"
+                    HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+            </Border>
+            <Button Grid.Column="1" Text="Add" IsVisible="{Binding IsEditorMode}" HeightRequest="50"
+                    Command="{Binding AddSequenceCommand}" />
+            <Button Grid.Column="2" Text="Delete" IsVisible="{Binding IsEditorMode}" HeightRequest="50"
+                    Command="{Binding DeleteSequenceCommand}" />
             <ImageButton Grid.Column="4" Margin="5,0,5,0" WidthRequest="50" HeightRequest="50" Padding="5" VerticalOptions="Center"
                             Source="{Binding BleIcon}"
                             Command="{Binding ToggleBleCommand}"

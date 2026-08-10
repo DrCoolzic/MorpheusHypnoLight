@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using MPHCore.Models;
 using MPHCore.Services;
+using MPHCore.Utilities;
 using MPHEditor.Services;
 using MPHEditor.Utilities;
 
@@ -240,27 +241,350 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AddProgram()
+    private async Task AddCollection()
     {
-        // TODO: implement adding a new collection.
+        try
+        {
+            // Ask user for collection name
+            string? collectionName = await Shell.Current.CurrentPage.DisplayPromptAsync(
+                "Add New Collection",
+                "Enter the name for the new collection:",
+                "OK",
+                "Cancel",
+                "Collection Name",
+                maxLength: 50);
+
+            if (string.IsNullOrWhiteSpace(collectionName))
+            {
+                _logger.LogInformation("Add collection cancelled - no name provided");
+                return;
+            }
+
+            collectionName = collectionName.Trim();
+            string safeName = StringNormalizer.ToSafeFolderName(collectionName);
+            _logger.LogInformation("Adding new collection: '{OriginalName}' -> '{SafeName}'", collectionName, safeName);
+
+            string collectionsDir = Path.Combine(_mes.MPHRoot.RootPath, "collections");
+            string newCollectionPath = Path.Combine(collectionsDir, safeName);
+
+            // Check if a collection or directory with this safe name already exists
+            if (Collections.Any(c => string.Equals(c.DirName, safeName, StringComparison.OrdinalIgnoreCase)))
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Collection Exists",
+                    $"A collection with the name '{safeName}' already exists.",
+                    "OK");
+                return;
+            }
+
+            if (Directory.Exists(newCollectionPath))
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Directory Exists",
+                    $"A directory with the name '{safeName}' already exists.",
+                    "OK");
+                return;
+            }
+
+            // Create the collection directory
+            Directory.CreateDirectory(newCollectionPath);
+            _logger.LogInformation("Created collection directory: {Path}", newCollectionPath);
+
+            var newCollection = new MPHCollection
+            {
+                DirName = safeName,
+                DirPath = newCollectionPath,
+                SequenceItems = []
+            };
+
+            // Add to the root collection
+            _mes.MPHRoot.Collections.Add(newCollection);
+
+            // Add to the UI collection in sorted order
+            int insertIndex = Collections.Count;
+            for (int i = 0; i < Collections.Count; i++)
+            {
+                if (string.Compare(safeName, Collections[i].DirName, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    insertIndex = i;
+                    break;
+                }
+            }
+            Collections.Insert(insertIndex, newCollection);
+
+            _logger.LogInformation("Successfully added collection '{Name}' at index {Index}", safeName, insertIndex);
+            SelectedCollection = newCollection;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error adding new collection");
+            await Shell.Current.DisplayAlertAsync(
+                "Error",
+                "An error occurred while creating the collection. Please try again.",
+                "OK");
+        }
     }
 
     [RelayCommand]
-    private void DeleteProgram()
+    private async Task DeleteCollection()
     {
-        // TODO: implement deleting the selected collection.
+        try
+        {
+            if (SelectedCollection is null)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "No Collection Selected",
+                    "Please select a collection to delete.",
+                    "OK");
+                return;
+            }
+
+            string displayName = SelectedCollection.DirName;
+
+            // Confirm deletion
+            bool confirmed = await Shell.Current.DisplayAlertAsync(
+                "Delete Collection",
+                $"Are you sure you want to delete the collection '{displayName}'?\n\n" +
+                "This action cannot be undone and will permanently delete the collection directory and all its sequences.",
+                "Delete",
+                "Cancel");
+
+            if (!confirmed)
+            {
+                _logger.LogInformation("Collection deletion cancelled by user");
+                return;
+            }
+
+            var collectionToDelete = SelectedCollection;
+            _logger.LogInformation("Deleting collection: {Name} at path: {Path}", displayName, collectionToDelete.DirPath);
+
+            // Remove from the UI collection
+            Collections.Remove(collectionToDelete);
+
+            // Remove from the root collection
+            _mes.MPHRoot.Collections.Remove(collectionToDelete);
+
+            // Delete the directory and all contents
+            if (Directory.Exists(collectionToDelete.DirPath))
+            {
+                Directory.Delete(collectionToDelete.DirPath, recursive: true);
+                _logger.LogInformation("Deleted collection directory: {Path}", collectionToDelete.DirPath);
+            }
+
+            // Select the first remaining collection, or null
+            SelectedCollection = Collections.Count > 0 ? Collections.First() : null;
+
+            _logger.LogInformation("Successfully deleted collection '{Name}'", displayName);
+
+            await Shell.Current.DisplayAlertAsync(
+                "Collection Deleted",
+                $"Collection '{displayName}' has been successfully deleted.",
+                "OK");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting collection");
+            await Shell.Current.DisplayAlertAsync(
+                "Error",
+                "An error occurred while deleting the collection. Please try again.",
+                "OK");
+        }
     }
 
     [RelayCommand]
-    private void AddSequence()
+    private async Task AddSequence()
     {
-        // TODO: implement adding a new sequence to the selected collection.
+        try
+        {
+            if (SelectedCollection is null)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "No Collection Selected",
+                    "Please select a collection to add the sequence to.",
+                    "OK");
+                return;
+            }
+
+            // Ask user for the new sequence name
+            string? sequenceName = await Shell.Current.CurrentPage.DisplayPromptAsync(
+                "Add New Sequence",
+                "Enter the name for the new sequence:",
+                "OK",
+                "Cancel",
+                "Sequence Name",
+                maxLength: 50);
+
+            if (string.IsNullOrWhiteSpace(sequenceName))
+            {
+                _logger.LogInformation("Add sequence cancelled - no name provided");
+                return;
+            }
+
+            sequenceName = sequenceName.Trim();
+            _logger.LogInformation("Creating new sequence '{Name}' in collection '{Collection}'", sequenceName, SelectedCollection.DirName);
+
+            // Determine a unique safe folder name inside the collection
+            string safeName = StringNormalizer.ToSafeFolderName(sequenceName);
+            string collectionDir = SelectedCollection.DirPath;
+            string sequenceDirPath = Path.Combine(collectionDir, safeName);
+            int suffix = 1;
+            while (Directory.Exists(sequenceDirPath))
+            {
+                safeName = $"{StringNormalizer.ToSafeFolderName(sequenceName)}_{suffix}";
+                sequenceDirPath = Path.Combine(collectionDir, safeName);
+                suffix++;
+            }
+
+            Directory.CreateDirectory(sequenceDirPath);
+            _logger.LogInformation("Created sequence directory: {Path}", sequenceDirPath);
+
+            // Create the default sequence content
+            var newSequence = new Sequence
+            {
+                Name = sequenceName,
+                Author = string.Empty,
+                CreatedAt = DateTime.Now,
+                Version = "1.0",
+                Steps =
+                [
+                    new Step
+                    {
+                        DurationSeconds = 1.0,
+                        Oscillators =
+                        [
+                            new Oscillator(),
+                            new Oscillator(),
+                            new Oscillator(),
+                            new Oscillator(),
+                            new Oscillator()
+                        ]
+                    }
+                ]
+            };
+
+            // Create the metadata
+            var metadata = new SequenceMetadata
+            {
+                Parent = SelectedCollection.DirName,
+                NameItems = new Dictionary<string, string> { { "en", sequenceName }, { "fr", sequenceName } },
+                SummaryItems = new Dictionary<string, string> { { "en", string.Empty }, { "fr", string.Empty } },
+                DetailItems = new Dictionary<string, string> { { "en", string.Empty }, { "fr", string.Empty } },
+                DurationSeconds = newSequence.DurationSeconds,
+                Category = 0,
+                Level = 0,
+                Version = SequenceMetadata.MetadataVersion,
+                IsProtected = false,
+                LastUpdated = DateTime.Now
+            };
+
+            // Create the MPHSequence wrapper
+            var mphSequence = new MPHSequence
+            {
+                DirName = safeName,
+                DirPath = sequenceDirPath,
+                FileName = Path.Combine(sequenceDirPath, "metadata.json"),
+                Metadata = metadata,
+                Sequence = newSequence,
+                IsModified = false,
+                HasAudio = false
+            };
+
+            // Save the sequence files
+            await _mes.SaveMPHSequencesAsync(sequenceDirPath, mphSequence);
+            _logger.LogInformation("Saved sequence files for '{Name}'", newSequence.Name);
+
+            // Add to the selected collection and refresh the UI
+            SelectedCollection.SequenceItems.Add(mphSequence);
+            Sequences = new ObservableCollection<MPHSequence>(SelectedCollection.SequenceItems);
+            SelectedSequence = mphSequence;
+
+            _logger.LogInformation("Successfully created sequence '{Name}'", sequenceName);
+
+            // Navigate to the editor with the new sequence
+            await Shell.Current.GoToAsync(nameof(Pages.EditPage), new Dictionary<string, object>
+            {
+                ["MPHSequence"] = mphSequence,
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error adding new sequence");
+            await Shell.Current.DisplayAlertAsync(
+                "Error",
+                "An error occurred while creating the sequence. Please try again.",
+                "OK");
+        }
     }
 
     [RelayCommand]
-    private void DeleteSequence()
+    private async Task DeleteSequence()
     {
-        // TODO: implement deleting the selected sequence.
+        try
+        {
+            if (SelectedCollection is null)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "No Collection Selected",
+                    "Please select a collection to delete the sequence from.",
+                    "OK");
+                return;
+            }
+
+            if (SelectedSequence is null)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "No Sequence Selected",
+                    "Please select a sequence to delete.",
+                    "OK");
+                return;
+            }
+
+            string displayName = SelectedSequence.DisplayName;
+
+            // Confirm deletion
+            bool confirmed = await Shell.Current.DisplayAlertAsync(
+                "Delete Sequence",
+                $"Are you sure you want to delete the sequence '{displayName}'?\n\n" +
+                "This action cannot be undone and will permanently delete the sequence directory and all associated files.",
+                "Delete",
+                "Cancel");
+
+            if (!confirmed)
+            {
+                _logger.LogInformation("Sequence deletion cancelled by user");
+                return;
+            }
+
+            _logger.LogInformation("Deleting sequence '{Name}' at path: {Path}", displayName, SelectedSequence.DirPath);
+
+            // Remove from the collection and UI list
+            var sequenceToDelete = SelectedSequence;
+            SelectedCollection.SequenceItems.Remove(sequenceToDelete);
+            SelectedSequence = null;
+            Sequences = new ObservableCollection<MPHSequence>(SelectedCollection.SequenceItems);
+
+            // Delete the directory and all contents
+            if (Directory.Exists(sequenceToDelete.DirPath))
+            {
+                Directory.Delete(sequenceToDelete.DirPath, recursive: true);
+                _logger.LogInformation("Deleted sequence directory: {Path}", sequenceToDelete.DirPath);
+            }
+
+            _logger.LogInformation("Successfully deleted sequence '{Name}'", displayName);
+
+            await Shell.Current.DisplayAlertAsync(
+                "Sequence Deleted",
+                $"Sequence '{displayName}' has been successfully deleted.",
+                "OK");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting sequence");
+            await Shell.Current.DisplayAlertAsync(
+                "Error",
+                "An error occurred while deleting the sequence. Please try again.",
+                "OK");
+        }
     }
 
     [RelayCommand]

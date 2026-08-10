@@ -254,24 +254,21 @@ public class MPHElementService(ILogger<MPHElementService> logger, MetadataServic
                 var hasSequences = Directory.GetDirectories(dir)
                     .Any(subDir => File.Exists(Path.Combine(subDir, "sequence.json")));
 
-                if (hasSequences)
+                // Load any sequences inside this collection (empty list if none)
+                var sequenceItems = hasSequences ? await LoadMPHSequencesAsync(dir) : [];
+
+                // // Read metadata for the collection
+                // var collectionMetadata = await _metadataService.LoadProgramMetadataAsync(dir);
+
+                var collection = new MPHCollection
                 {
-                    // we need to load the sequences for this collection
-                    var sequenceItems = await LoadMPHSequencesAsync(dir);
-
-                    // // Read metadata for the collection
-                    // var collectionMetadata = await _metadataService.LoadProgramMetadataAsync(dir);
-
-                    var collection = new MPHCollection
-                    {
-                        SequenceItems = sequenceItems,
-                        //Metadata = collectionMetadata,
-                        DirPath = dir,
-                        DirName = StringNormalizer.NormalizeString(Path.GetFileName(dir)),
-                        //GradientStops = ["#4A4", "#3f5", "#0F0"] // Gradient for collections
-                    };
-                    collections.Add(collection);
-                }
+                    SequenceItems = sequenceItems,
+                    //Metadata = collectionMetadata,
+                    DirPath = dir,
+                    DirName = StringNormalizer.NormalizeString(Path.GetFileName(dir)),
+                    //GradientStops = ["#4A4", "#3f5", "#0F0"] // Gradient for collections
+                };
+                collections.Add(collection);
             }
             return collections;
         }
