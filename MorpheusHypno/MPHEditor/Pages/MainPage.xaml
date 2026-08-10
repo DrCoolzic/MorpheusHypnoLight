@@ -17,7 +17,7 @@
         <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto, Auto" Padding="10" ColumnSpacing="5">
             <Label Grid.Column="0" Text="Collection"
                             VerticalOptions="Center" FontSize="24" FontAttributes="Bold" />
-            <Picker x:Name="CollectionPicker" Grid.Column="1"
+            <Picker x:Name="CollectionPicker" Grid.Column="1" HeightRequest="50"
                             ItemsSource="{Binding Collections}"
                             ItemDisplayBinding="{Binding DirName}"
                             SelectedItem="{Binding SelectedCollection, Mode=TwoWay}"
@@ -94,7 +94,7 @@
         </CollectionView>
 
         <!-- Sequence Count / Add-Delete / Bluetooth Status Icon -->
-        <Grid Grid.Row="2" ColumnDefinitions="Auto, Auto, Auto, *, Auto" Margin="5" ColumnSpacing="10">
+        <Grid Grid.Row="2" ColumnDefinitions="Auto, Auto, Auto, *, Auto" Margin="5" ColumnSpacing="5">
             <Border Grid.Column="0" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="50">
                 <Label Grid.Column="2" Text="{Binding Sequences.Count, StringFormat='{0} Sequences'}" WidthRequest="150"
                     HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" />
