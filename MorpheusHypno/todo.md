@@ -4,7 +4,7 @@
 
 - [ ] Currently Metadata.json files contains bilingual information (English and French versions in 3 fields). We do not need this anymore, we can just have one language in metadata. We should define a new metadata files format (with new version), and when reading if old metadata files are found they should be be converted to the new format.
 - [ ] does it make sense to allow going from EditPage or PlayPage to RealtimePage
-- [ ] Set windows size (height & width) on windows platform so that EditPage fit
+- [x] Set windows size (height & width) on windows platform so that EditPage fit
 
 ## Controls
 
@@ -20,8 +20,8 @@
 ### Implement/improve
 
 - [x] **Waveform with overlaid timeline**. This imply import waveform repertory from Morpheus
-- [ ] implement CutStep
-- [ ] implement MoveBorder
+- [x] implement CutStep
+- [x] implement MoveBorder
 - [ ] implement RandomizeStep
 - [ ] implement RandomizeProperties
 - [ ] Should we have an Add Sound to sequence ? Now that we removed language selection, adding sound to a sequence consists to copy a sound file - selected by a file selector - to the sequence diectory with the name sound.mp3

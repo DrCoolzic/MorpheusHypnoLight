@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using MPHEditor.Services;
 using MPHEditor.ViewModels;
 
 namespace MPHEditor.Pages;
@@ -5,17 +7,56 @@ namespace MPHEditor.Pages;
 public partial class EditPage : ContentPage
 {
     private readonly EditViewModel _viewModel;
+    private readonly ILogger<EditPage> _logger;
+    private readonly PlayerViewModel _playerViewModel;
+    private readonly ISequencePlayerService _sequencePlayerService;
+    private readonly IBleService _bleService;
 
-    public EditPage(EditViewModel viewModel)
+    public EditPage(EditViewModel viewModel,
+
+        ILogger<EditPage> logger,
+        PlayerViewModel playerViewModel,
+        ISequencePlayerService sequencePlayerService,
+        IBleService bleService)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _logger = logger;
+        _playerViewModel = playerViewModel;
+        _sequencePlayerService = sequencePlayerService;
+        _bleService = bleService;
         BindingContext = viewModel;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        _logger.LogInformation("EditPage OnAppearing: Setting editor mode");
+        try
+        {
+            await _bleService.SetModeAsync(BleMode.Editor);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to set editor mode");
+        }
     }
 
     protected override async void OnDisappearing()
     {
         base.OnDisappearing();
+
+        _logger.LogInformation("EditPage OnDisappearing: Stopping playback");
+        try
+        {
+            // Make sure to wait for the stop task to complete fully
+            await _playerViewModel.StopPlayerAsync();
+            _logger.LogInformation("Stopped player before leaving page");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error stopping playback");
+        }
 
         if (!_viewModel.CanSave)
             return;
@@ -34,6 +75,8 @@ public partial class EditPage : ContentPage
         {
             await _viewModel.ReloadOriginalSequenceCommand.ExecuteAsync(null);
         }
+
+
     }
 
     private void SequenceVersionEntry_Unfocused(object sender, FocusEventArgs e)

@@ -1,6 +1,6 @@
 # MorpheusHypno - Progress Notes
 
-Last updated: 2026-08-08
+Last updated: 2026-08-10
 
 ## Session summary (Editor/Player mode + MainPage UI)
 
@@ -291,3 +291,54 @@ Solution builds successfully for both targets (`net10.0-android` and `net10.0-wi
 - CutStep, MoveBorder, RandomizeStep, RandomizeProperties implementations
 - Add Sound to sequence
 - Edit Metadata (consider simplifying bilingual metadata to single-language)
+
+## Session 2026-08-09: Copy/Paste clipboard refinement and Cut/Move/Window size
+
+### Completed
+
+1. **Copy/Paste deselect-on-change behavior**:
+   - `MPHEditor/Controls/EditorClipboard.cs`: added `ClearModulator()` and `ClearOscillator()` methods.
+   - `MPHEditor/Controls/ModulatorEditor.cs`: `OnModulatorChanged()` clears the modulator clipboard when the copied source is modified, resetting the orange border highlight.
+   - `MPHEditor/Controls/OscillatorEditor.cs`: `OnOscillatorChanged()` clears the oscillator clipboard when the copied source is modified, resetting the orange border highlight.
+
+2. **Paste button disabled when clipboard is empty**:
+   - `ModulatorEditor.RefreshHighlight()` now sets `_pasteButton.IsEnabled` only when a compatible modulator is in the clipboard.
+   - `OscillatorEditor.RefreshHighlight()` now sets `_pasteButton.IsEnabled` only when a copied oscillator exists.
+
+3. **Independent modulator clipboards per role**:
+   - `EditorClipboard.cs` now stores copied modulators in per-role dictionaries (`Freq`, `Bright`, `Duty`).
+   - `ModulatorEditor.cs` uses role-specific `GetCopiedModulator(Title)` / `GetCopiedModulatorSource(Title)` / `ClearModulator(Title)`, so copying one role no longer invalidates another.
+
+4. **EditPage time precision**:
+   - `EditViewModel.TryParseTimeString()` now accepts fractional seconds (`1:23.5` or `83.5`).
+   - All time formatted properties (`SequenceDurationFormatted`, `CurrentStepDurationText`, `CurrentStepPositionFormatted`, `CurrentPositionFormatted`) now display one decimal place (`mm:ss.f`).
+
+5. **CutStep and MoveBorder commands**:
+   - `EditViewModel.CutStepAsync()` prompts for a cut position, validates boundaries, splits the current step into two.
+   - `EditViewModel.MoveBorderAsync()` prompts for a new border position between current and next step, enforces a 1-second minimum on both sides.
+
+6. **Fixed Windows window size**:
+   - `MPHEditor/App.xaml.cs`: sets fixed `Width`/`Height` (1100x850) plus matching `MinimumWidth`/`MaximumWidth`/`MinimumHeight`/`MaximumHeight` on the main window for the Windows target.
+
+### Build status
+
+Solution builds successfully for both targets (`net10.0-android` and `net10.0-windows10.0.19041.0`).
+
+## Session 2026-08-10: EditPage lifecycle improvements
+
+### Completed
+
+1. **EditPage lifecycle hooks** (`MPHEditor/Pages/EditPage.xaml.cs`):
+   - `OnAppearing` now sends `SetModeAsync(BleMode.Editor)` so the firmware switches to editor mode when entering the page.
+   - `OnDisappearing` now calls `StopPlayerAsync()` before the save/discard prompt, ensuring audio and LEDs stop as soon as the user leaves the page.
+   - Fixed `ILogger<PlayerPage>` in `EditPage` constructor to `ILogger<EditPage>`.
+   - Fixed log messages that incorrectly referenced "PlayerPage" / "player mode" to say "EditPage" / "editor mode".
+
+2. **Step navigation moves the playback cursor** (`MPHEditor/ViewModels/EditViewModel.cs`):
+   - `FirstStep`, `PreviousStep`, `NextStep`, and `LastStep` now call `SetCurrentStepIndex(..., moveCursor: true)`.
+   - `SetCurrentStepIndex` optionally sets `CurrentPosition` to the start time of the newly selected step and calls `_sequencePlayerService.SeekToPositionAsync` so the timeline/audio cursor follows the step change.
+   - Position-driven step updates (playback/drag) still use the default `moveCursor: false` to avoid snapping the cursor.
+
+3. **Play from stopped pushes latest step edits to the device** (`MPHEditor/ViewModels/EditViewModel.cs`):
+   - `PlayPausePlayerAsync` now sends `UpdateStepAsync` for the current step and `SendBrightnessAsync` before calling `StartPlayerAsync` when starting from the stopped state.
+   - This ensures edits made while stopped are reflected on the device instead of playing the previously loaded values.

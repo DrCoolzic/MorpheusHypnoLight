@@ -489,18 +489,18 @@ public partial class EditViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void FirstStep() => SetCurrentStepIndex(0);
+    private void FirstStep() => SetCurrentStepIndex(0, moveCursor: true);
 
     [RelayCommand]
-    private void PreviousStep() => SetCurrentStepIndex(_currentStepIndex - 1);
+    private void PreviousStep() => SetCurrentStepIndex(_currentStepIndex - 1, moveCursor: true);
 
     [RelayCommand]
-    private void NextStep() => SetCurrentStepIndex(_currentStepIndex + 1);
+    private void NextStep() => SetCurrentStepIndex(_currentStepIndex + 1, moveCursor: true);
 
     [RelayCommand]
-    private void LastStep() => SetCurrentStepIndex((Sequence?.Steps.Count ?? 1) - 1);
+    private void LastStep() => SetCurrentStepIndex((Sequence?.Steps.Count ?? 1) - 1, moveCursor: true);
 
-    private void SetCurrentStepIndex(int index)
+    private void SetCurrentStepIndex(int index, bool moveCursor = false)
     {
         int count = Sequence?.Steps.Count ?? 0;
         if (count == 0) return;
@@ -509,6 +509,25 @@ public partial class EditViewModel : ObservableObject
         OnPropertyChanged(nameof(CurrentStep));
         OnPropertyChanged(nameof(CurrentStepDurationText));
         OnPropertyChanged(nameof(CurrentStepPositionFormatted));
+
+        if (moveCursor)
+        {
+            double start = GetStepStartTime(_currentStepIndex);
+            CurrentPosition = start;
+            _ = _sequencePlayerService.SeekToPositionAsync(start);
+        }
+    }
+
+    /// <summary>
+    /// Returns the start time (in seconds) of the step at the given index.
+    /// </summary>
+    private double GetStepStartTime(int stepIndex)
+    {
+        if (Sequence is null) return 0;
+        double start = 0;
+        for (int i = 0; i < stepIndex; i++)
+            start += Sequence.Steps[i].DurationSeconds;
+        return start;
     }
 
     [RelayCommand]
@@ -604,6 +623,33 @@ public partial class EditViewModel : ObservableObject
         }
         else
         {
+            // When starting from stopped, the device still holds the last loaded values.
+            // Push the current step and brightness first so the latest edits are played.
+            if (PlayerState == PlayerStateEnum.STOPPED)
+            {
+                if (CurrentStep is not null)
+                {
+                    try
+                    {
+                        await _bleService.UpdateStepAsync(_currentStepIndex, CurrentStep);
+                        _logger.LogInformation("BLE UpdateStep sent before play for step {Index}", _currentStepIndex);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Failed to send UpdateStep before play");
+                    }
+                }
+
+                try
+                {
+                    await _bleService.SendBrightnessAsync(BrightnessValue);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to send brightness before play");
+                }
+            }
+
             await _sequencePlayerService.StartPlayerAsync();
         }
     }
