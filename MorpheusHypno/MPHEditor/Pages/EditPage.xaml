@@ -191,6 +191,7 @@
                 <controls:WaveformView
                     Peaks="{Binding WaveformPeaks}"
                     TotalDuration="{Binding TotalDurationSeconds}"
+                    AudioDuration="{Binding AudioDuration}"
                     Position="{Binding CurrentPosition}"
                     Steps="{Binding StepInfos}"
                     SelectedStepIndex="{Binding CurrentStepIndexDisplay}"

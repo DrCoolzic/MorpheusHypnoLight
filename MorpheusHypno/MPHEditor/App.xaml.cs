@@ -24,10 +24,10 @@ public partial class App : Application
         const double windowHeight = 850.0;
         window.Width = windowWidth;
         window.Height = windowHeight;
-        window.MinimumWidth = windowWidth;
-        window.MaximumWidth = windowWidth;
-        window.MinimumHeight = windowHeight;
-        window.MaximumHeight = windowHeight;
+        // window.MinimumWidth = windowWidth;
+        // window.MaximumWidth = windowWidth;
+        // window.MinimumHeight = windowHeight;
+        // window.MaximumHeight = windowHeight;
 #endif
 
         window.SizeChanged += (_, _) => _editorModeService.UpdateFromWindowWidth(window.Width);

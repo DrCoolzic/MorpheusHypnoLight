@@ -225,6 +225,8 @@ public partial class EditViewModel : ObservableObject
         ? TimeSpan.FromSeconds(_audioDuration).ToString(@"mm\:ss")
         : "--:--";
 
+    public double AudioDuration => _audioDuration;
+
     private double _audioDuration;
 
     [ObservableProperty]
@@ -304,14 +306,15 @@ public partial class EditViewModel : ObservableObject
             // Load audio info
             string audioPath = await _sequencePlayerService.SetPlayerAsync(value);
             _audioDuration = _sequencePlayerService.AudioDuration;
+            OnPropertyChanged(nameof(AudioDuration));
             OnPropertyChanged(nameof(SoundIcon));
             OnPropertyChanged(nameof(SoundDurationFormatted));
 
-            // Extract waveform peaks if audio exists
+            // Extract waveform peaks if audio exists (use full audio duration)
             WaveformPeaks = null;
             if (!string.IsNullOrEmpty(audioPath) && File.Exists(audioPath))
             {
-                _ = LoadWaveformPeaksAsync(audioPath, Sequence?.DurationSeconds ?? 0);
+                _ = LoadWaveformPeaksAsync(audioPath, 0);
             }
 
             _logger.LogInformation("Edit sequence loaded: {Name} ({Duration}s, Audio={HasAudio})",
@@ -1033,13 +1036,14 @@ public partial class EditViewModel : ObservableObject
             // Load the audio into the player and refresh the waveform
             string loadedPath = await _sequencePlayerService.SetPlayerAsync(MphSequence);
             _audioDuration = _sequencePlayerService.AudioDuration;
+            OnPropertyChanged(nameof(AudioDuration));
             OnPropertyChanged(nameof(SoundIcon));
             OnPropertyChanged(nameof(SoundDurationFormatted));
 
             WaveformPeaks = null;
             if (!string.IsNullOrEmpty(loadedPath) && File.Exists(loadedPath))
             {
-                _ = LoadWaveformPeaksAsync(loadedPath, Sequence?.DurationSeconds ?? 0);
+                _ = LoadWaveformPeaksAsync(loadedPath, 0);
             }
 
             _logger.LogInformation("Audio added successfully: {Path}", audioPath);

@@ -20,6 +20,10 @@ public class WaveformView : GraphicsView
         nameof(TotalDuration), typeof(double), typeof(WaveformView), 0.0,
         propertyChanged: (b, _, _) => ((WaveformView)b).Invalidate());
 
+    public static readonly BindableProperty AudioDurationProperty = BindableProperty.Create(
+        nameof(AudioDuration), typeof(double), typeof(WaveformView), 0.0,
+        propertyChanged: (b, _, _) => ((WaveformView)b).Invalidate());
+
     public static readonly BindableProperty PositionProperty = BindableProperty.Create(
         nameof(Position), typeof(double), typeof(WaveformView), 0.0,
         propertyChanged: (b, _, _) => ((WaveformView)b).Invalidate());
@@ -50,6 +54,15 @@ public class WaveformView : GraphicsView
     {
         get => (double)GetValue(TotalDurationProperty);
         set => SetValue(TotalDurationProperty, value);
+    }
+
+    /// <summary>
+    /// Audio file duration in seconds.
+    /// </summary>
+    public double AudioDuration
+    {
+        get => (double)GetValue(AudioDurationProperty);
+        set => SetValue(AudioDurationProperty, value);
     }
 
     /// <summary>
@@ -133,11 +146,27 @@ public class WaveformView : GraphicsView
         {
             var peaks = _parent.Peaks!;
             int bucketCount = peaks.Left.Count;
-            float xScale = bucketCount > 0 ? width / bucketCount : 1f;
+            if (bucketCount <= 0) return;
 
-            for (int i = 0; i < bucketCount; i++)
+            double totalDuration = _parent.TotalDuration;
+            double audioDuration = _parent.AudioDuration;
+            if (totalDuration <= 0 || audioDuration <= 0) return;
+
+            // Scale the waveform so it shares the same time axis as the timeline.
+            // The peaks cover the full audio duration; the view clips at the
+            // sequence end so a shorter sequence truncates the last audio seconds
+            // and a longer sequence leaves empty space after the audio ends.
+            double xScale = width * audioDuration / totalDuration / bucketCount;
+            float strokeSize = Math.Max(1f, (float)xScale);
+
+            // Only draw buckets that fall within the sequence duration.
+            int maxIndex = Math.Min(bucketCount, (int)Math.Ceiling(bucketCount * totalDuration / audioDuration));
+
+            for (int i = 0; i < maxIndex; i++)
             {
-                float x = i * xScale;
+                float x = (float)(i * xScale);
+                if (x > width) break;
+
                 var (lMin, lMax) = peaks.Left[i];
 
                 // Upper half: positive values (blue)
@@ -145,7 +174,7 @@ public class WaveformView : GraphicsView
                 {
                     float yTop = centerY - lMax * halfHeight;
                     canvas.StrokeColor = Colors.CornflowerBlue;
-                    canvas.StrokeSize = Math.Max(1f, xScale);
+                    canvas.StrokeSize = strokeSize;
                     canvas.DrawLine(x, centerY, x, yTop);
                 }
 
@@ -154,7 +183,7 @@ public class WaveformView : GraphicsView
                 {
                     float yBottom = centerY - lMin * halfHeight;
                     canvas.StrokeColor = Colors.IndianRed;
-                    canvas.StrokeSize = Math.Max(1f, xScale);
+                    canvas.StrokeSize = strokeSize;
                     canvas.DrawLine(x, centerY, x, yBottom);
                 }
             }
