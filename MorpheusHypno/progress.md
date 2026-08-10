@@ -289,7 +289,6 @@ Solution builds successfully for both targets (`net10.0-android` and `net10.0-wi
 
 - Waveform with overlaid timeline (import from Morpheus)
 - CutStep, MoveBorder, RandomizeStep, RandomizeProperties implementations
-- Add Sound to sequence
 - Edit Metadata (consider simplifying bilingual metadata to single-language)
 
 ## Session 2026-08-09: Copy/Paste clipboard refinement and Cut/Move/Window size
@@ -363,3 +362,23 @@ Solution builds successfully for both targets (`net10.0-android` and `net10.0-wi
    - `AddCollection` prompts for a collection name, creates the safe folder under the `collections` root, creates an empty `MPHCollection`, adds it to the root and UI lists (sorted), and selects it.
    - `DeleteCollection` confirms, removes the selected `MPHCollection` from the root and UI, deletes the directory recursively, and selects the next collection.
    - `MPHElementService.LoadCollectionsAsync` now loads every `collections` subdirectory, even if it contains no sequences, so that empty newly created collections persist across reloads.
+
+9. **Add Audio command** (`MPHEditor/ViewModels/EditViewModel.cs`):
+   - `AddAudio` opens a cross-platform file picker filtered to `.mp3`, confirms the selected file, copies it into the sequence directory as `sound.mp3`, then calls `SetPlayerAsync` and refreshes the waveform peaks.
+
+### Stub commands added (to implement later)
+
+- `CutStep()` - cut step at cursor position
+- `MoveBorder()` - move border between current and next step
+- `RandomizeStep()` - randomize step parameters
+- `SetRandomProperties()` - set randomization properties
+
+### Build status
+
+Solution builds successfully for both targets (`net10.0-android` and `net10.0-windows10.0.19041.0`).
+
+### Remaining work (see todo.md)
+
+- Waveform with overlaid timeline (import from Morpheus)
+- CutStep, MoveBorder, RandomizeStep, RandomizeProperties implementations
+- Edit Metadata (consider simplifying bilingual metadata to single-language)

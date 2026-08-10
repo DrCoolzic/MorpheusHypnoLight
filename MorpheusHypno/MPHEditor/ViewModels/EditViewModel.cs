@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Storage;
 using MPHCore.Models;
 using MPHCore.Services;
 using MPHCore.Utilities;
@@ -959,8 +960,97 @@ public partial class EditViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AddAudio()
+    private async Task AddAudio()
     {
+        if (MphSequence is null) return;
 
+        try
+        {
+            var mp3Type = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
+            {
+                { DevicePlatform.iOS, new[] { "public.mp3" } },
+                { DevicePlatform.Android, new[] { "audio/mpeg", "audio/mp3" } },
+                { DevicePlatform.WinUI, new[] { ".mp3" } },
+                { DevicePlatform.macOS, new[] { "public.mp3" } }
+            });
+
+            var options = new PickOptions
+            {
+                PickerTitle = "Select an MP3 file",
+                FileTypes = mp3Type
+            };
+
+            var result = await FilePicker.Default.PickAsync(options);
+            if (result is null)
+            {
+                _logger.LogInformation("Add audio cancelled - no file selected");
+                return;
+            }
+
+            _logger.LogInformation("Selected audio file: {FileName}", result.FileName);
+
+            bool useFile = await Shell.Current.DisplayAlertAsync(
+                "Add Audio",
+                $"Use '{result.FileName}' as audio for this sequence?",
+                "Yes",
+                "No");
+
+            if (!useFile)
+            {
+                _logger.LogInformation("Add audio cancelled by user");
+                return;
+            }
+
+            string audioPath = Path.Combine(MphSequence.DirPath, "sound.mp3");
+            bool alreadyExists = File.Exists(audioPath);
+
+            if (alreadyExists)
+            {
+                bool overwrite = await Shell.Current.DisplayAlertAsync(
+                    "Replace Audio",
+                    "A sound.mp3 file already exists for this sequence. Replace it?",
+                    "Replace",
+                    "Cancel");
+
+                if (!overwrite)
+                {
+                    _logger.LogInformation("Add audio cancelled - user chose not to overwrite");
+                    return;
+                }
+            }
+
+            _logger.LogInformation("Copying audio to {Path}", audioPath);
+            await using (var sourceStream = await result.OpenReadAsync())
+            await using (var destinationStream = File.Create(audioPath))
+            {
+                await sourceStream.CopyToAsync(destinationStream);
+                await destinationStream.FlushAsync();
+            }
+
+            MphSequence.HasAudio = true;
+            MphSequence.IsModified = true;
+
+            // Load the audio into the player and refresh the waveform
+            string loadedPath = await _sequencePlayerService.SetPlayerAsync(MphSequence);
+            _audioDuration = _sequencePlayerService.AudioDuration;
+            OnPropertyChanged(nameof(SoundIcon));
+            OnPropertyChanged(nameof(SoundDurationFormatted));
+
+            WaveformPeaks = null;
+            if (!string.IsNullOrEmpty(loadedPath) && File.Exists(loadedPath))
+            {
+                _ = LoadWaveformPeaksAsync(loadedPath, Sequence?.DurationSeconds ?? 0);
+            }
+
+            _logger.LogInformation("Audio added successfully: {Path}", audioPath);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error adding audio");
+            await Shell.Current.DisplayAlertAsync(
+                "Error",
+                $"Failed to add audio: {ex.Message}",
+                "OK");
+        }
     }
 }
