@@ -76,7 +76,8 @@ public partial class EditPage : ContentPage
             await _viewModel.ReloadOriginalSequenceCommand.ExecuteAsync(null);
         }
 
-
+        // Clear the current sequence so the next EditPage appearance forces a full reload.
+        _viewModel.MphSequence = null;
     }
 
     private void SequenceVersionEntry_Unfocused(object sender, FocusEventArgs e)

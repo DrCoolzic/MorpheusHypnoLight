@@ -184,7 +184,7 @@ public partial class PlayerViewModel : ObservableObject
     public partial string Detail { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial MPHSequence MphSequence { get; set; } = new();
+    public partial MPHSequence? MphSequence { get; set; }
 
     [ObservableProperty]
     public partial string Name { get; set; } = string.Empty;
@@ -370,16 +370,17 @@ public partial class PlayerViewModel : ObservableObject
         }
     }
 
-    partial void OnMphSequenceChanged(MPHSequence value)
+    partial void OnMphSequenceChanged(MPHSequence? value)
     {
         _ = OnMphSequenceChangedAsync(value);
     }
 
-    private async Task OnMphSequenceChangedAsync(MPHSequence value)
+    private async Task OnMphSequenceChangedAsync(MPHSequence? value)
     {
         if (value == null)
         {
-            _logger.LogError("OnMphSequenceChanged called with null sequence");
+            _logger.LogDebug("OnMphSequenceChanged called with null sequence - clearing");
+            _currentMphSequence = null;
             _sequenceChangeCompletion?.TrySetResult(false);
             return;
         }
@@ -416,7 +417,7 @@ public partial class PlayerViewModel : ObservableObject
             PlayerDuration = Sequence.DurationSeconds;
 
             // Set the sequence into the player service
-            _ =await _sequencePlayerService.SetPlayerAsync(value) != string.Empty;
+            _ = await _sequencePlayerService.SetPlayerAsync(value) != string.Empty;
             PlayerCurrentPosition = 0;
             _sequenceChangeCompletion.TrySetResult(true);
         }
@@ -445,6 +446,13 @@ public partial class PlayerViewModel : ObservableObject
         try
         {
             await StopPlayerAsync();
+
+            if (MphSequence is null)
+            {
+                _logger.LogWarning("No current sequence to skip from");
+                _sequenceChangeCompletion?.TrySetResult(false);
+                return;
+            }
 
             var nextSequence = _mes.MPHRoot.PlaylistElements.SkipWhile(n => n != MphSequence).Skip(1).FirstOrDefault() ?? _mes.MPHRoot.PlaylistElements.First();
             nextSequence.Sequence ??= await _mes.LoadSequenceAsync(nextSequence.DirPath);

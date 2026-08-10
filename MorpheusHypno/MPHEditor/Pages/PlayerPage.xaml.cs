@@ -86,6 +86,9 @@ public partial class PlayerPage : ContentPage
             _logger.LogError(ex, "Error stopping playback");
         }
 
+        // Clear the current sequence so the next PlayerPage appearance forces a reload.
+        _playerViewModel.MphSequence = null;
+
         // Note: ISequencePlayerService is a shared singleton (registered in MauiProgram.cs),
         // so it must NOT be disposed here - only the current page's session is torn down.
         base.OnDisappearing();
