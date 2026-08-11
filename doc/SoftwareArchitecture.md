@@ -275,13 +275,37 @@ The following ESP-IDF configuration options will be required or important for th
 - **ESP Timer**: periodic task-dispatched callback at 1 kHz for `oscillator_tick()` and LEDC output updates. The application does not rely on the FreeRTOS tick rate for oscillator timing.
 - **BLE / Wi-Fi**: enable as needed for the `comms` component.
 
+## Build Modes
+
+`main.c` selects between two compile-time build modes with a single define at the top of the file:
+
+```c
+/* #define FIRMWARE_TEST_MODE */
+```
+
+### Test Mode
+
+When `FIRMWARE_TEST_MODE` is defined, the firmware boots into a self-contained demonstration:
+
+1. `test_validate_compact_sequence()` runs to verify the compact sequence decoder.
+2. `test_load_compact_demo_sequence()` loads the embedded demo sequence.
+3. `sequence_play()` starts playback automatically.
+
+This mode is intended for hardware bring-up and validation without an external controller.
+
+### Production Mode
+
+When `FIRMWARE_TEST_MODE` is not defined (the default), the firmware skips boot-time validation and the demo sequence. After initializing the LED hardware and starting the 1 kHz `led_engine` tick, it enters BLE and console command loops and waits for an external `play` command.
+
+The `tests` console command is available in both modes to run the visual hardware tests on demand.
+
 ## Testing
 
 ### Visual Hardware Test
 
-The current `main` application includes a visual oscillator test using a single task-dispatched `esp_timer` callback at 1 kHz. The callback calls `led_engine_tick()`, which evaluates the frequency and brightness modulators, advances the oscillator, and updates `led_control`. Linear ramps are therefore evaluated each millisecond inside the modulators.
+The visual oscillator test is exposed through the `tests` console command (which calls `test_run_all()`). It uses a single task-dispatched `esp_timer` callback at 1 kHz. The callback calls `led_engine_tick()`, which evaluates the frequency and brightness modulators, advances the oscillator, and updates `led_control`. Linear ramps are therefore evaluated each millisecond inside the modulators.
 
-The test stages use full per-channel brightness values; the global brightness multiplier is set to 0.5 in `app_main()` (`led_control_set_global_brightness(0.5f)`), scaling the effective output to 50% to reduce eye strain:
+The test stages use full per-channel brightness values; the global brightness multiplier is set to 0.8 in `app_main()` (`led_control_set_global_brightness(0.8f)`), scaling the effective output to 80% to reduce eye strain:
 
 - PB1: 2 Hz square waveform with 50% duty cycle (set dynamically via `led_engine_set_duty_cycle()`).
 - PB2: 2 Hz square waveform with 25% duty cycle (set dynamically via `led_engine_set_duty_cycle()`).

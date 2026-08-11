@@ -173,14 +173,14 @@ LFO mode continuously oscillates between `low` and `high` during the step.
 
 Ranges apply to every value produced by static, linear, or LFO modulation.
 
-| Target | JSON unit | Valid range | Compact representation |
-| --- | --- | --- | --- |
-| Step duration | seconds | 0.1 to 6 553.5 | Seconds ×10 in `uint16_t` |
-| Main frequency | hertz | 0.0 to 100.0 | Hertz ×10 in `uint16_t` |
-| LFO frequency | hertz | 0.1 to 6 553.5 | Hertz ×10 in `uint16_t` |
-| Brightness | normalized ratio | 0.0 to 1.0 | Value ×100 in `uint8_t` |
-| Duty cycle | normalized ratio | 0.0 to 1.0 | Value ×100 in `uint8_t` |
-| Phase | degrees | 0.0 to less than 360.0 | Converted to radians ×10 in `uint8_t` |
+| Target | JSON unit | Valid range | Resolution | Compact representation |
+| --- | --- | --- | --- | --- |
+| Step duration | seconds | 0.1 to 6 553.5 | 0.1 | Seconds ×10 in `uint16_t` |
+| Main frequency | hertz | 0.0 to 100.0 | 0.1 | Hertz ×10 in `uint16_t` |
+| LFO frequency | hertz | 0.1 to 6 553.5 | 0.1 | Hertz ×10 in `uint16_t` |
+| Brightness | normalized ratio | 0.0 to 1.0 | 0.01 | Value ×100 in `uint8_t` |
+| Duty cycle | normalized ratio | 0.0 to 1.0 | 0.01 | Value ×100 in `uint8_t` |
+| Phase | degrees | 0.0 to less than 360.0 | 5.7 | Converted to radians ×10 in `uint8_t` |
 
 Although the compact encoding can represent main frequencies above 100 Hz, firmware version 1 limits the main oscillator output to 100 Hz.
 

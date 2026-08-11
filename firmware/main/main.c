@@ -1,11 +1,23 @@
 /*
  * Sequence playback demo for the Morpheus HypnoLight prototype.
  *
- * This program initializes the LED hardware, runs the legacy hardware tests
- * stored in test.c, loads a short sequence, starts playback, and then opens
- * an interactive console so start/stop/pause/seek commands can be sent from
- * the serial terminal.
+ * This program initializes the LED hardware, optionally runs the boot-time
+ * validation tests, loads a short sequence in test mode, starts playback,
+ * and then opens an interactive console so start/stop/pause/seek commands can
+ * be sent from the serial terminal.
+ *
+ * Build mode:
+ *   Define FIRMWARE_TEST_MODE to run the compact sequence validation, load the
+ *   demo sequence, and start playback at boot. Leave it undefined for a
+ *   production build that only initializes hardware and waits for BLE or
+ * console commands.
  */
+
+/*
+ * Uncomment to enable test mode: boot-time validation, demo sequence load,
+ * and automatic playback. Comment out for production builds.
+ */
+/* #define FIRMWARE_TEST_MODE */
 
 #include <math.h>
 #include <stdio.h>
@@ -243,7 +255,7 @@ void app_main(void) {
   ESP_LOGI(TAG, "Initializing LED hardware");
   ESP_ERROR_CHECK(led_control_init());
   ESP_ERROR_CHECK(
-      led_control_set_global_brightness(0.6f)); /* limit eye strain */
+      led_control_set_global_brightness(0.8f)); /* limit eye strain */
   ESP_ERROR_CHECK(led_engine_init());
   ESP_ERROR_CHECK(led_control_all_off());
 
@@ -255,25 +267,26 @@ void app_main(void) {
   ESP_ERROR_CHECK(
       esp_timer_create(&oscillator_timer_args, &g_oscillator_timer));
 
+#ifdef FIRMWARE_TEST_MODE
+  ESP_LOGI(TAG, "Test mode: running compact sequence validation");
   ESP_ERROR_CHECK(test_validate_compact_sequence());
-
-  /* Optional: run the legacy hardware tests once before the demo starts.
-   * If enabled, test_run_all() stops the oscillator timer, so restart it
-   * afterwards with esp_timer_start_periodic(). */
-  // test_run_all(g_oscillator_timer);
-  // ESP_ERROR_CHECK(
-  //     esp_timer_start_periodic(g_oscillator_timer,
-  //     OSCILLATOR_TICK_PERIOD_US));
 
   ESP_LOGI(TAG, "Loading compact demo sequence");
   ESP_ERROR_CHECK(sequence_init());
   ESP_ERROR_CHECK(test_load_compact_demo_sequence());
+#else
+  ESP_LOGI(TAG, "Production mode: skipping boot tests and demo sequence");
+#endif
 
   ESP_LOGI(TAG, "Starting 1 kHz led_engine tick");
   ESP_ERROR_CHECK(
       esp_timer_start_periodic(g_oscillator_timer, OSCILLATOR_TICK_PERIOD_US));
 
+#ifdef FIRMWARE_TEST_MODE
   ESP_ERROR_CHECK(sequence_play());
+#else
+  ESP_LOGI(TAG, "Firmware ready - waiting for start command");
+#endif
 
   ESP_LOGI(TAG, "Starting BLE peripheral");
   ESP_ERROR_CHECK(ble_init());
