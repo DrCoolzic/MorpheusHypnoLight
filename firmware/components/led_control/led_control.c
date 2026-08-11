@@ -52,7 +52,16 @@ static float led_control_global_brightness =
  * dimmer settings. It is intentionally small so it does not dominate at higher
  * brightness values and the global dimmer remains effective.
  */
-#define LED_CONTROL_LOW_END_LIFT 0.005f
+#define LED_CONTROL_LOW_END_LIFT 0.008f
+
+// How to adjust settings to slightly increase low-level brightness
+
+// - Increase LED_CONTROL_LOW_END_LIFT (e.g., 0.005f → 0.010f): 
+//   This is the most direct approach. The maximum compensation is stronger, 
+//   so the entire low-level range is brighter.
+// - Decrease LED_CONTROL_LOW_END_THRESHOLD (e.g., 0.02f → 0.015f): 
+//   The rise becomes steeper, so for a given brightness level below the old 
+//   threshold, the lift is greater. The apparent “turn-on point” occurs slightly earlier.
 
 /** @brief GPIO mapping indexed by fixed oscillator ID. */
 static const int led_control_gpios[LED_CONTROL_OSCILLATOR_COUNT] = {

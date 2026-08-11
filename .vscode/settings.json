@@ -43,5 +43,8 @@
   "idf.openOcdConfigs": [
     "board/esp32s3-builtin.cfg"
   ],
-  "C_Cpp.default.compileCommands": "${workspaceFolder}/firmware/build/compile_commands.json"
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/firmware/build/compile_commands.json",
+  "dotrush.roslyn.projectOrSolutionFiles": [
+    "d:\\Projects\\DreamMachine\\MorpheusHypnoLight\\MorpheusHypno\\MorpheusHypno.sln"
+  ]
 }
