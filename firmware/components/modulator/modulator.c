@@ -109,6 +109,13 @@ esp_err_t modulator_evaluate(modulator_state_t *state, float delta_time_ms,
     return ESP_ERR_INVALID_ARG;
   }
 
+  /* When a modulator is paused, frozen linear/static modulators must hold
+   * their current value; LFO modulators are allowed to keep running. */
+  if (state->paused && state->config.mode != MODULATOR_MODE_LFO) {
+    *value = state->current_value;
+    return ESP_OK;
+  }
+
   switch (state->config.mode) {
   case MODULATOR_MODE_STATIC:
     state->current_value = state->config.static_config.value;

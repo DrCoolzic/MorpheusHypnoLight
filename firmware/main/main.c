@@ -338,6 +338,7 @@ void app_main(void) {
   ESP_ERROR_CHECK(test_load_compact_demo_sequence());
 #else
   ESP_LOGI(TAG, "Production mode: skipping boot tests and demo sequence");
+  ESP_ERROR_CHECK(sequence_init());
 #endif
 
   ESP_LOGI(TAG, "Starting 1 kHz led_engine tick");
