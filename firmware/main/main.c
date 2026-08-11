@@ -259,7 +259,7 @@ static void start_advertising_blink(void);
 /**
  * @brief BLE connection state callback.
  *
- * Stops the advertising blink on the central group when a central connects and
+ * Stops the advertising blink on all oscillators when a central connects and
  * turns all LEDs off so the device returns to the idle (stop) state.
  *
  * @param[in] connected true when a BLE central has connected.
@@ -267,8 +267,9 @@ static void start_advertising_blink(void);
 static void on_ble_connection_changed(bool connected) {
   if (connected) {
     ESP_LOGI(TAG, "BLE connected - stopping advertising blink");
-    ESP_ERROR_CHECK(
-        led_engine_set_brightness(LED_CONTROL_CG_OSCILLATOR_ID, 0.0f));
+    for (int osc_id = 0; osc_id < LED_CONTROL_OSCILLATOR_COUNT; osc_id++) {
+      ESP_ERROR_CHECK(led_engine_set_brightness(osc_id, 0.0f));
+    }
     ESP_ERROR_CHECK(led_engine_all_off());
   } else {
     ESP_LOGI(TAG, "BLE disconnected - restarting advertising blink");
@@ -284,29 +285,31 @@ static void on_ble_connection_changed(bool connected) {
  * stays at full scale and only the brightness modulator drives the blink.
  */
 static void start_advertising_blink(void) {
-  const oscillator_static_config_t cg_static = {
-      .waveform = OSCILLATOR_WAVEFORM_SINE,
-      .phase_degrees = 0.0f,
-      .custom_lut = NULL,
-  };
-  ESP_ERROR_CHECK(
-      led_engine_set_static(LED_CONTROL_CG_OSCILLATOR_ID, &cg_static));
-  ESP_ERROR_CHECK(led_engine_set_frequency(LED_CONTROL_CG_OSCILLATOR_ID, 0.0f));
-  ESP_ERROR_CHECK(
-      led_engine_set_duty_cycle(LED_CONTROL_CG_OSCILLATOR_ID, 0.5f));
+  for (int osc_id = 0; osc_id < LED_CONTROL_OSCILLATOR_COUNT; osc_id++) {
+    const oscillator_static_config_t cg_static = {
+        .waveform = OSCILLATOR_WAVEFORM_SINE,
+        .phase_degrees = 360.0f - (osc_id * 72.0f),
+        .custom_lut = NULL,
+    };
+    ESP_ERROR_CHECK(led_engine_set_static(osc_id, &cg_static));
+    ESP_ERROR_CHECK(led_engine_set_frequency(osc_id, 0.4f));
+    ESP_ERROR_CHECK(led_engine_set_brightness(osc_id, 0.02f));
 
-  const modulator_config_t cg_blink = {
-      .mode = MODULATOR_MODE_LFO,
-      .lfo_config =
-          {
-              .waveform = MODULATOR_LFO_WAVEFORM_SINE,
-              .frequency_hz = 0.5f,
-              .low = 0.0f,
-              .high = 0.1f,
-          },
-  };
-  ESP_ERROR_CHECK(led_engine_set_brightness_modulator(
-      LED_CONTROL_CG_OSCILLATOR_ID, &cg_blink));
+    // ESP_ERROR_CHECK(
+    //     led_engine_set_duty_cycle(osc_id, 0.5f));
+    // const modulator_config_t cg_blink = {
+    //     .mode = MODULATOR_MODE_LFO,
+    //     .lfo_config =
+    //         {
+    //             .waveform = MODULATOR_LFO_WAVEFORM_SINE,
+    //             .frequency_hz = 0.5f,
+    //             .low = 0.0f,
+    //             .high = 0.1f,
+    //         },
+    // };
+    // ESP_ERROR_CHECK(led_engine_set_brightness_modulator(
+    //     osc_id, &cg_blink));
+  }
 }
 #endif
 

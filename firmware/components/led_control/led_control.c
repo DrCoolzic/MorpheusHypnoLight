@@ -52,7 +52,7 @@ static float led_control_global_brightness =
  * dimmer settings. It is intentionally small so it does not dominate at higher
  * brightness values and the global dimmer remains effective.
  */
-#define LED_CONTROL_LOW_END_LIFT 0.008f
+#define LED_CONTROL_LOW_END_LIFT 0.006f
 
 // How to adjust settings to slightly increase low-level brightness
 
