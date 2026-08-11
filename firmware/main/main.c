@@ -251,6 +251,65 @@ static void register_sequence_commands(void) {
 /* Global handle used by console commands and the demo setup. */
 esp_timer_handle_t g_oscillator_timer = NULL;
 
+#ifndef FIRMWARE_TEST_MODE
+
+/** @brief Forward declaration of the advertising blink setup. */
+static void start_advertising_blink(void);
+
+/**
+ * @brief BLE connection state callback.
+ *
+ * Stops the advertising blink on the central group when a central connects and
+ * turns all LEDs off so the device returns to the idle (stop) state.
+ *
+ * @param[in] connected true when a BLE central has connected.
+ */
+static void on_ble_connection_changed(bool connected) {
+  if (connected) {
+    ESP_LOGI(TAG, "BLE connected - stopping advertising blink");
+    ESP_ERROR_CHECK(
+        led_engine_set_brightness(LED_CONTROL_CG_OSCILLATOR_ID, 0.0f));
+    ESP_ERROR_CHECK(led_engine_all_off());
+  } else {
+    ESP_LOGI(TAG, "BLE disconnected - restarting advertising blink");
+    start_advertising_blink();
+  }
+}
+
+/**
+ * @brief Configure the central group to blink slowly while advertising.
+ *
+ * A 0.5 Hz square LFO on the brightness modulator creates a slow on/off
+ * pattern on CG. The oscillator itself is set to 0 Hz so the waveform output
+ * stays at full scale and only the brightness modulator drives the blink.
+ */
+static void start_advertising_blink(void) {
+  const oscillator_static_config_t cg_static = {
+      .waveform = OSCILLATOR_WAVEFORM_SINE,
+      .phase_degrees = 0.0f,
+      .custom_lut = NULL,
+  };
+  ESP_ERROR_CHECK(
+      led_engine_set_static(LED_CONTROL_CG_OSCILLATOR_ID, &cg_static));
+  ESP_ERROR_CHECK(led_engine_set_frequency(LED_CONTROL_CG_OSCILLATOR_ID, 0.0f));
+  ESP_ERROR_CHECK(
+      led_engine_set_duty_cycle(LED_CONTROL_CG_OSCILLATOR_ID, 0.5f));
+
+  const modulator_config_t cg_blink = {
+      .mode = MODULATOR_MODE_LFO,
+      .lfo_config =
+          {
+              .waveform = MODULATOR_LFO_WAVEFORM_SINE,
+              .frequency_hz = 0.5f,
+              .low = 0.0f,
+              .high = 0.1f,
+          },
+  };
+  ESP_ERROR_CHECK(led_engine_set_brightness_modulator(
+      LED_CONTROL_CG_OSCILLATOR_ID, &cg_blink));
+}
+#endif
+
 void app_main(void) {
   ESP_LOGI(TAG, "Initializing LED hardware");
   ESP_ERROR_CHECK(led_control_init());
@@ -289,6 +348,10 @@ void app_main(void) {
 #endif
 
   ESP_LOGI(TAG, "Starting BLE peripheral");
+#ifndef FIRMWARE_TEST_MODE
+  ble_set_connection_callback(on_ble_connection_changed);
+  start_advertising_blink();
+#endif
   ESP_ERROR_CHECK(ble_init());
 
   ESP_LOGI(TAG, "Sequence started. Open the serial console and type help for "

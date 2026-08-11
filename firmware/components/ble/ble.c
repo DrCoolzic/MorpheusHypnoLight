@@ -17,7 +17,6 @@
 #include "host/ble_hs_mbuf.h"
 #include "host/ble_uuid.h"
 #include "led_control.h"
-#include "led_engine.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "nvs_flash.h"
@@ -56,6 +55,9 @@ static const ble_uuid128_t mhl_status_uuid =
 
 static uint16_t status_attr_handle;
 static uint16_t command_attr_handle;
+
+/** @brief Optional callback to notify the application of connect/disconnect. */
+static ble_connection_cb_t s_connection_cb = NULL;
 
 static uint8_t command_rx_buffer[MHL_BLE_MAX_WRITE_LEN];
 static uint8_t transfer_buffer[MHL_BLE_TRANSFER_BUFFER_SIZE];
@@ -376,6 +378,10 @@ static int mhl_gatt_svr_init(void) {
 /**
  * @brief GAP event handler for advertising and connection events.
  */
+void ble_set_connection_callback(ble_connection_cb_t cb) {
+  s_connection_cb = cb;
+}
+
 static int mhl_gap_event(struct ble_gap_event *event, void *arg);
 
 /**
@@ -415,7 +421,12 @@ static int mhl_gap_event(struct ble_gap_event *event, void *arg) {
 
   switch (event->type) {
   case BLE_GAP_EVENT_CONNECT:
-    if (event->connect.status != 0) {
+    if (event->connect.status == 0) {
+      ESP_LOGI(MHL_TAG, "connected");
+      if (s_connection_cb != NULL) {
+        s_connection_cb(true);
+      }
+    } else {
       ESP_LOGE(MHL_TAG, "connection failed; restarting advertising");
       mhl_start_advertise();
     }
@@ -424,6 +435,9 @@ static int mhl_gap_event(struct ble_gap_event *event, void *arg) {
   case BLE_GAP_EVENT_DISCONNECT:
     ESP_LOGI(MHL_TAG, "disconnect; restarting advertising");
     mhl_start_advertise();
+    if (s_connection_cb != NULL) {
+      s_connection_cb(false);
+    }
     break;
 
   default:

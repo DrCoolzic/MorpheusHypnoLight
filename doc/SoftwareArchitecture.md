@@ -295,7 +295,7 @@ This mode is intended for hardware bring-up and validation without an external c
 
 ### Production Mode
 
-When `FIRMWARE_TEST_MODE` is not defined (the default), the firmware skips boot-time validation and the demo sequence. After initializing the LED hardware and starting the 1 kHz `led_engine` tick, it enters BLE and console command loops and waits for an external `play` command.
+When `FIRMWARE_TEST_MODE` is not defined (the default), the firmware skips boot-time validation and the demo sequence. After initializing the LED hardware and starting the 1 kHz `led_engine` tick, it configures the central LED group (CG) to blink slowly at 0.5 Hz and then starts advertising over BLE. The blink stops and all LEDs turn off when a BLE central connects, putting the device in its idle (stop) state. If the central disconnects, the firmware restarts advertising and the CG blink resumes.
 
 The `tests` console command is available in both modes to run the visual hardware tests on demand.
 
