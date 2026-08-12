@@ -30,6 +30,13 @@
 
   </PropertyGroup>
 
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <!-- Package .NET assemblies directly into the APK instead of relying on Fast Deployment.
+         This prevents the crash when installing the .apk outside of Visual Studio. -->
+    <AndroidUseFastDeployment>false</AndroidUseFastDeployment>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
   <ItemGroup>
       <!-- App Icon -->
       <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#00649F" />
