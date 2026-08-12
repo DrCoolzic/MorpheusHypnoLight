@@ -24,6 +24,7 @@ public partial class EditViewModel : ObservableObject
     private int _currentStepIndex;
     private CancellationTokenSource? _brightnessDebounceCts;
     private CancellationTokenSource? _stepUpdateDebounceCts;
+    private CancellationTokenSource? _waveformExtractionCts;
 
     private MPHSequence? _currentMphSequence;
 
@@ -314,7 +315,7 @@ public partial class EditViewModel : ObservableObject
             WaveformPeaks = null;
             if (!string.IsNullOrEmpty(audioPath) && File.Exists(audioPath))
             {
-                _ = LoadWaveformPeaksAsync(audioPath, 0);
+                StartWaveformExtraction(audioPath, 0);
             }
 
             _logger.LogInformation("Edit sequence loaded: {Name} ({Duration}s, Audio={HasAudio})",
@@ -327,20 +328,50 @@ public partial class EditViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Cancels any in-flight waveform extraction and starts a new one for the given audio file.
+    /// Ensures only the most recently requested extraction can update <see cref="WaveformPeaks"/>,
+    /// preventing a slow/stale extraction (e.g. from a previously loaded sequence on Android) from
+    /// overwriting the waveform of the currently loaded sequence.
+    /// </summary>
+    private void StartWaveformExtraction(string audioPath, double sequenceDuration)
+    {
+        _waveformExtractionCts?.Cancel();
+        _waveformExtractionCts?.Dispose();
+        _waveformExtractionCts = new CancellationTokenSource();
+        _ = LoadWaveformPeaksAsync(audioPath, sequenceDuration, _waveformExtractionCts);
+    }
+
+    /// <summary>
     /// Asynchronously loads waveform peaks from the audio file.
     /// Updates WaveformPeaks property progressively on Android (via callback).
     /// </summary>
-    private async Task LoadWaveformPeaksAsync(string audioPath, double sequenceDuration)
+    private async Task LoadWaveformPeaksAsync(string audioPath, double sequenceDuration, CancellationTokenSource cts)
     {
         try
         {
             const int peakCount = 1000;
             var peaks = await _peakExtractor.ExtractPeaksAsync(
                 audioPath, peakCount, sequenceDuration,
-                progressPeaks => MainThread.BeginInvokeOnMainThread(() => WaveformPeaks = progressPeaks));
+                progressPeaks => MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (!cts.IsCancellationRequested)
+                        WaveformPeaks = progressPeaks;
+                }),
+                cts.Token);
 
-            MainThread.BeginInvokeOnMainThread(() => WaveformPeaks = peaks);
+            if (cts.IsCancellationRequested)
+                return;
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (!cts.IsCancellationRequested)
+                    WaveformPeaks = peaks;
+            });
             _logger.LogInformation("Waveform peaks loaded: {Count} buckets", peaks.Left.Count);
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("Waveform extraction cancelled for {Path}", audioPath);
         }
         catch (Exception ex)
         {
@@ -1031,7 +1062,7 @@ public partial class EditViewModel : ObservableObject
             WaveformPeaks = null;
             if (!string.IsNullOrEmpty(loadedPath) && File.Exists(loadedPath))
             {
-                _ = LoadWaveformPeaksAsync(loadedPath, 0);
+                StartWaveformExtraction(loadedPath, 0);
             }
 
             _logger.LogInformation("Audio added successfully: {Path}", audioPath);

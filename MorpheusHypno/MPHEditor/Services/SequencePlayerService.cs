@@ -23,7 +23,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
     private readonly ILogger _logger;
     private IAudioPlayer? _audioPlayer;
     private IAudioManager _audioManager;
-    private FileStream? _audioFileStream;
+    private Stream? _audioStream;
     private Sequence? _sequence;
     private Sequence? _sequenceToPlay = null;
     /// <summary>
@@ -117,7 +117,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
         try
         {
             _audioPlayer?.Dispose();
-            _audioFileStream?.Dispose();
+            _audioStream?.Dispose();
         }
         catch (Exception ex)
         {
@@ -126,7 +126,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
         finally
         {
             _audioPlayer = null;
-            _audioFileStream = null;
+            _audioStream = null;
         }
 
         // Load the sequence onto the device if connected
@@ -150,10 +150,17 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
         {
             try
             {
-                // If audio file exists, create audio player
-                _audioFileStream = File.OpenRead(audioPath);
-                _audioPlayer = _audioManager.CreatePlayer(_audioFileStream);
+                // On Android, load the whole file into memory so MediaPlayer's stream
+                // data source never blocks on disk I/O while decoding. This avoids the
+                // small intermittent crackles that can occur with a FileStream.
+#if ANDROID
+                _audioStream = new MemoryStream(File.ReadAllBytes(audioPath));
+                _audioPlayer = _audioManager.CreatePlayer(_audioStream);
+#else
+                _audioStream = File.OpenRead(audioPath);
+                _audioPlayer = _audioManager.CreatePlayer(_audioStream);
                 Task.Delay(250).Wait(); // for windows to settle the audio player state
+#endif
 
                 // Ensure audio player is in a proper state for playback
                 if (_audioPlayer != null)
@@ -172,8 +179,8 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
             {
                 _logger.LogError(ex, "Failed to create audio player for path: {}", audioPath);
                 _audioPlayer = null;
-                _audioFileStream?.Dispose();
-                _audioFileStream = null;
+                _audioStream?.Dispose();
+                _audioStream = null;
             }
             return audioPath;
         }
@@ -289,17 +296,17 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
     {
         try
         {
-            _logger.LogInformation("Releasing audio resources (FileStream and AudioPlayer)");
+            _logger.LogInformation("Releasing audio resources (stream and AudioPlayer)");
 
             // Stop and dispose audio player
             _audioPlayer?.Stop();
             _audioPlayer?.Dispose();
             _audioPlayer = null;
 
-            // Close and dispose file stream
-            _audioFileStream?.Close();
-            _audioFileStream?.Dispose();
-            _audioFileStream = null;
+            // Close and dispose the underlying stream
+            _audioStream?.Close();
+            _audioStream?.Dispose();
+            _audioStream = null;
 
             _logger.LogInformation("Audio resources released successfully");
         }
@@ -551,7 +558,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
             // Stop and dispose audio resources
             _audioPlayer?.Stop();
             _audioPlayer?.Dispose();
-            _audioFileStream?.Dispose();
+            _audioStream?.Dispose();
 
             // Stop stopwatch
             _stopwatch?.Stop();
@@ -565,7 +572,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
         finally
         {
             _audioPlayer = null;
-            _audioFileStream = null;
+            _audioStream = null;
             _cancellationTokenSource = null;
             _stopwatch = null;
         }
