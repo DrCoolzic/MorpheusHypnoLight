@@ -26,7 +26,10 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
     private FileStream? _audioFileStream;
     private Sequence? _sequence;
     private Sequence? _sequenceToPlay = null;
-    private int _duration = 0;
+    /// <summary>
+    /// Live total duration of the sequence, rounded up to the next whole second.
+    /// </summary>
+    private double SequenceDuration => _sequence is null ? 0.0 : Math.Ceiling(_sequence.DurationSeconds);
     private CancellationTokenSource? _cancellationTokenSource;
     private Stopwatch? _stopwatch;
     private bool _sequenceLoadedOnDevice = false;
@@ -95,9 +98,8 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
         }
         _sequence = MPHSequence.Sequence;
         _sequenceToPlay = _sequence;
-        _duration = (int)Math.Ceiling(_sequence.DurationSeconds);
         _sequenceLoadedOnDevice = false;
-        _logger.LogInformation("Set player sequence to {} with duration {}", _sequence.Name, _duration);
+        _logger.LogInformation("Set player sequence to {} with duration {}", _sequence.Name, SequenceDuration);
 
         // Check if sequence has audio
         string audioPath = string.Empty;
@@ -248,7 +250,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
     public async Task SeekToPositionAsync(double positionInSeconds)
     {
         // Clamp to valid range
-        double clampedPosition = Math.Max(0.0, Math.Min(positionInSeconds, _duration));
+        double clampedPosition = Math.Max(0.0, Math.Min(positionInSeconds, SequenceDuration));
         _logger.LogInformation("Seek requested to {} seconds (clamped to {} seconds)", positionInSeconds, clampedPosition);
 
         _cancellationTokenSource?.Cancel();
@@ -437,9 +439,9 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
     /// <param name="positionInSeconds">Target position in seconds.</param>
     private async Task SeekToActionAsync(double positionInSeconds)
     {
-        if (positionInSeconds < 0.0 || positionInSeconds > _duration)
+        if (positionInSeconds < 0.0 || positionInSeconds > SequenceDuration)
         {
-            _logger.LogWarning("Seek position {} is out of bounds (0-{}), skipping seek", positionInSeconds, _duration);
+            _logger.LogWarning("Seek position {} is out of bounds (0-{}), skipping seek", positionInSeconds, SequenceDuration);
             return;
         }
 
@@ -482,7 +484,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
     {
         try
         {
-            while (CurrentPosition < _duration)
+            while (CurrentPosition < SequenceDuration)
             {
                 if (_cancellationTokenSource!.Token.IsCancellationRequested || PlayerState == PlayerStateEnum.PAUSED)
                 {
