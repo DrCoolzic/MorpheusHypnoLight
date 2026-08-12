@@ -64,19 +64,20 @@
                 <Label Grid.Column="6" Text="Created" VerticalOptions="Center" Margin="10,0,0,0" />
                 <Border Grid.Column="7" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
                     <Label Text="{Binding SequenceCreatedAtFormatted}" VerticalOptions="Center" 
-                       VerticalTextAlignment="Center" Padding="10"/>
+                       VerticalTextAlignment="Center" Margin="10,0"/>
                 </Border>
+                
 
                 <Label Grid.Column="8" Text="Duration" VerticalOptions="Center" Margin="10,0,0,0" />
                 <Border Grid.Column="9" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
                     <Label Text="{Binding SequenceDurationFormatted}" VerticalOptions="Center" 
-                       VerticalTextAlignment="Center" Padding="10"/>
+                       VerticalTextAlignment="Center" Margin="10,0"/>
                 </Border>
 
                 <Label Grid.Column="10" Text="Steps" VerticalOptions="Center" Margin="10,0,0,0" />
                 <Border Grid.Column="11" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
                     <Label Text="{Binding NumberOfSteps}" VerticalOptions="Center" 
-                       VerticalTextAlignment="Center" Padding="10"/>
+                       VerticalTextAlignment="Center" Margin="10,0"/>
                 </Border>
                 <ImageButton Grid.Column="12" Source="audio.png" Margin="10,0,0,0"
                              Command="{Binding AddAudioCommand}"
