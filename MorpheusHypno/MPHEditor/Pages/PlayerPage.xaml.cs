@@ -10,6 +10,8 @@ public partial class PlayerPage : ContentPage
     private readonly PlayerViewModel _playerViewModel;
     private readonly ISequencePlayerService _sequencePlayerService;
     private readonly IBleService _bleService;
+    private Task? _sliderDragStartedTask;
+    private bool _wasPlayingWhenDragStarted;
 
     public PlayerPage(PlayerViewModel viewModel, ILogger<PlayerPage> logger, ISequencePlayerService sequencePlayerService, IBleService bleService)
     {
@@ -38,26 +40,31 @@ public partial class PlayerPage : ContentPage
 
     private void Slider_DragStarted(object sender, EventArgs e)
     {
-        if (_playerViewModel.PlayerState == PlayerStateEnum.PLAYING)
-        {
-            _playerViewModel.DraggingInPlayMode = true;
-            _playerViewModel.PausePlayerCommand.Execute(null); // Pause during slider interaction
-        }
+        _wasPlayingWhenDragStarted = _playerViewModel.PlayerState == PlayerStateEnum.PLAYING;
+        _playerViewModel.DraggingInPlayMode = true;
+
+        if (_wasPlayingWhenDragStarted)
+            _sliderDragStartedTask = _sequencePlayerService.PausePlayerAsync();
+        else
+            _sliderDragStartedTask = Task.CompletedTask;
     }
 
     private async void Slider_DragCompleted(object sender, EventArgs e)
     {
+        if (_sliderDragStartedTask != null)
+            await _sliderDragStartedTask;
+
         var slider = (Slider)sender;
+
+        // Allow position updates again before seeking so the slider reflects the new value.
+        _playerViewModel.DraggingInPlayMode = false;
 
         // Update PlayerCurrentPosition based on slider position
         await _sequencePlayerService.SeekToPositionAsync(slider.Value);
 
         // If dragging was done in Play mode, resume playback
-        if (_playerViewModel.DraggingInPlayMode)
-        {
-            _playerViewModel.StartPlayerCommand.Execute(null);
-        }
-        _playerViewModel.DraggingInPlayMode = false; // Reset dragging state
+        if (_wasPlayingWhenDragStarted)
+            await _sequencePlayerService.StartPlayerAsync();
     }
 
     private void OnAudioToggled(object sender, ToggledEventArgs e)

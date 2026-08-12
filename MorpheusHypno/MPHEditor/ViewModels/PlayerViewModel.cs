@@ -134,11 +134,14 @@ public partial class PlayerViewModel : ObservableObject
     {
         MainThread.BeginInvokeOnMainThread(() =>
         {
+            if (DraggingInPlayMode)
+                return;
+
             // No need to store position locally as we get it from the service
             // Just update the UI using nameof for compile-time safety
+            PlayerCurrentPosition = e; // Update the current position property
             OnPropertyChanged(nameof(FormattedPlayerCurrentTime));
             OnPropertyChanged(nameof(FormattedPlayerRemainingTime));
-            PlayerCurrentPosition = e; // Update the current position property
         });
     }
 
