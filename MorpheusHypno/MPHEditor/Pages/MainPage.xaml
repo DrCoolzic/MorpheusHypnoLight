@@ -63,14 +63,14 @@
                             <VerticalStackLayout IsVisible="{Binding IsExpanded}" Spacing="8">
                                 <Label FormattedText="{Binding DisplaySummary, Converter={StaticResource HtmlToFormattedStringConverter}}" FontSize="13" />
                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                                    <ImageButton Grid.Column="0" Padding="0"
-                                            Source="plus.png"
+                                    <ImageButton Grid.Column="0" Padding="5"
+                                            Source="plus_sign.png"
                                             Command="{Binding Source={x:Reference SequenceList}, Path=BindingContext.PlaylistCommand, x:DataType=vm:MainViewModel}"
                                             CommandParameter="{Binding .}"
                                             WidthRequest="40" HeightRequest="40" Margin="0" BorderColor="Transparent"
                                             BackgroundColor= "Transparent">
                                     </ImageButton>
-                                    <ImageButton Grid.Column="2" Padding="0"
+                                    <ImageButton Grid.Column="2" Padding="5"
                                          Source="edit.png"
                                          IsVisible="{Binding Source={x:Reference SequenceList}, Path=BindingContext.IsEditorMode, x:DataType=vm:MainViewModel}"
                                          Command="{Binding Source={x:Reference SequenceList}, Path=BindingContext.GoToEditCommand, x:DataType=vm:MainViewModel}"
@@ -78,8 +78,8 @@
                                            WidthRequest="40" HeightRequest="40" Margin="0" BorderColor="Transparent"
                                            BackgroundColor= "Transparent">
                                     </ImageButton>
-                                    <ImageButton Grid.Column="3" Padding="0"
-                                         Source="play.png"
+                                    <ImageButton Grid.Column="3" Padding="5"
+                                         Source="play_main.png"
                                          Command="{Binding Source={x:Reference SequenceList}, Path=BindingContext.GoToPlayCommand, x:DataType=vm:MainViewModel}"
                                          CommandParameter="{Binding .}"
                                            WidthRequest="40" HeightRequest="40" Margin="0" BorderColor="Transparent"

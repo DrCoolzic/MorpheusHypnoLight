@@ -130,7 +130,7 @@
                 </Border>
 
                 <!-- Edit step commands (disabled during Play) -->
-                <ImageButton Grid.Column="9" Source="load.png" Command="{Binding LoadStepCommand}" Padding="3"
+                <ImageButton Grid.Column="9" Source="load.png" Command="{Binding LoadStepCommand}" Padding="4"
                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
                             ToolTipProperties.Text="Load step" />
                 <ImageButton Grid.Column="10" Source="insert.png" Command="{Binding InsertStepCommand}"
