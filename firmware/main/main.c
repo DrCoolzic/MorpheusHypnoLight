@@ -285,18 +285,18 @@ static void on_ble_connection_changed(bool connected) {
  * stays at full scale and only the brightness modulator drives the blink.
  */
 static void start_advertising_blink(void) {
-  for (int osc_id = 0; osc_id < LED_CONTROL_OSCILLATOR_COUNT; osc_id++) {
+  for (int osc_id = 0; osc_id < LED_CONTROL_PERIPHERAL_BANK_COUNT; osc_id++) {
     const oscillator_static_config_t cg_static = {
-        .waveform = OSCILLATOR_WAVEFORM_SINE,
-        .phase_degrees = 360.0f - (osc_id * 72.0f),
+        .waveform = OSCILLATOR_WAVEFORM_TRIANGLE,
+        .phase_degrees = 360.0f - (osc_id * 90.0f),
         .custom_lut = NULL,
     };
     ESP_ERROR_CHECK(led_engine_set_static(osc_id, &cg_static));
-    ESP_ERROR_CHECK(led_engine_set_frequency(osc_id, 0.4f));
-    ESP_ERROR_CHECK(led_engine_set_brightness(osc_id, 0.02f));
+    ESP_ERROR_CHECK(led_engine_set_frequency(osc_id, 0.6f));
+    ESP_ERROR_CHECK(led_engine_set_brightness(osc_id, 0.05f));
+    ESP_ERROR_CHECK(
+        led_engine_set_duty_cycle(osc_id, 0.5f));
 
-    // ESP_ERROR_CHECK(
-    //     led_engine_set_duty_cycle(osc_id, 0.5f));
     // const modulator_config_t cg_blink = {
     //     .mode = MODULATOR_MODE_LFO,
     //     .lfo_config =

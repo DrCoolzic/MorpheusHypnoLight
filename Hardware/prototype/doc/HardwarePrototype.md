@@ -185,6 +185,4 @@ The four NeoRotary 4 boards share the same I2C bus. Each board's address must be
 The main prototype enclosure will be designed to hold the Main electronics, the LED plate, and the cooling fan.
 The control enclosure will be designed to hold the Control electronics.
 
-The current plan is to use FreeCAD with MCP to generate the enclosure and drive a 3D printer.
-
-TBD.
+We have used FreeCAD to generate the enclosure and drive a 3D printer. The sources can be found in the [cad directory](../cad)

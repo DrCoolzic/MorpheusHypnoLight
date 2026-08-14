@@ -9,6 +9,7 @@ sim/test/
 .VSCodeCounter
 save/
 doxygen/
+*.FCBak
 
 # Thumbnails
 ._*
