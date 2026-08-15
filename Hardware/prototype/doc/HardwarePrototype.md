@@ -17,15 +17,11 @@ The components used for the prototype are:
 - [ARCTIC TP-4 : High Performance Thermal Pad 100×100×0.5 mm](https://www.amazon.fr/ARCTIC-TP-4-thermique-performance-irrégularités/dp/B0FZV47ZNR/ref=sxin_10_pa_sp_search_thematic_sspa?th=1)
 - [24V 5A 120W Power Supply](https://www.amazon.fr/Alimentation-Adaptateur-Transformateur-Convertisseur-Surveillance/dp/B0FWRG2X67/ref=sr_1_7?th=1)
 - [5A DC-DC Step Down Power Supply Buck Converter](https://fr.aliexpress.com/item/1005005921557535.html) for 5V ESP32 power
-- [12V DC-DC Step Down Power Supply Buck Converter](https://fr.aliexpress.com/item/1005010319587802.html) for 12V fan power
 - [TMP36 temperature sensor](https://fr.aliexpress.com/item/1005007666012953.html)
-- [4-pin SM04B-SRSS-TB connector for QWIIC](https://fr.aliexpress.com/item/1005012597457629.html)
-- [2.54 mm KF2510 3+1P KF2510-4AW Male Housing Connector White Straight Pin Header 4pin](https://fr.aliexpress.com/item/1005004714218238.html)
-- 4× [Adafruit I2C Quad Rotary Encoder](https://learn.adafruit.com/adafruit-i2c-quad-rotary-encoder-breakout/arduino)
-- [I2C OLED Display 128×64 SSD1306](https://fr.aliexpress.com/item/1005011852817482.html)
+- [Noctua NF-A6x15 5V PWM, Ventilateur Version 5 V (60x15 mm) : Amazon.fr: Informatique](https://www.amazon.fr/dp/B0DJP3987K)
+- [2.54 mm KF2510 3+1P KF2510-4AW Male Housing Connector White Straight Pin Header 4pin](https://fr.aliexpress.com/item/1005004714218238.htm)
 
 > **Note:** The PicoBuck uses the AL8805 LED driver, which is functionally equivalent to the AL8860 selected for the final product. The AL8860 is the recommended choice for the final PCB design.
->
 
 ![PicoBuck Schematic](images/picobuck_sch.png)
 
@@ -52,7 +48,7 @@ The prototype is powered by a 24V 5A 120W supply:
 |ESP32-S3 + peripherals|~2.5W|Dev board at 5V, ~500mA peak|
 |5V buck converter|~0.5W|Conversion losses|
 |12V buck converter|~0.5W|Conversion losses for the fan|
-|PWM fan|~1W|120mm fan at moderate speed|
+|PWM fan|~1W|60mm fan at moderate speed|
 |**Total (default)**|**~49W**|Corresponds to ~2.0A at 24V|
 |**Total (central strap)**|**~54W**|Corresponds to ~2.3A at 24V|
 
@@ -125,9 +121,8 @@ The prototype consists of two electronics assemblies connected via QWIIC/STEMMA 
 **Wiring**:
 
 - [x] Connect the 24 V power supply to the input of the 3 PicoBuck converter (VIN+ / VIN−) using 18 AWG wires
-- [ ] Connect the 24 V power supply to prototype board power connector
+- [x] Connect the 24 V power supply to prototype board power connector
 - [x] Connect the power connector to the 5V DC-DC converter inputs
-- [ ] Connect the power connector to the 12V DC-DC converter inputs
 - [x] Connect the 5V DC-DC converter GND output to the GND pins of the ESP32-S3-DevKitC-1
 - [x] Connect the 5V DC-DC converter 5V output to the jumper input and the jumper output to the 5V pins of the ESP32-S3-DevKitC-1
 - [x] Connect in series the 4 LEDs of each group of LEDs (nine) using 22 AWG wires
@@ -144,8 +139,8 @@ The prototype consists of two electronics assemblies connected via QWIIC/STEMMA 
 > **PWM safety note:** During ESP32 reset and boot, the LEDC/PWM GPIOs are high impedance until the firmware configures them. The 10 kΩ pull-down resistors hold the PicoBuck inputs low during this interval, preventing an unintended full-brightness flash.
 
 - [ ] For the QWIIC connector: Connect SDA to GPIO1, SCL to GPIO2, VCC to 3.3 V, GND to GND.
-- [ ] For the PWM Fan Connector: Connect the 12V DC-DC converter outputs to the V+ and GND pins, TACH pin to GPIO17, PWM pin to GPIO18
-- [ ] Connect the temperature sensor power and ground to the 3.3V and GND pins of the ESP32
+- [ ] For the PWM Fan Connector: Connect the 5V jumper outputs to the V+ and GND pins, TACH pin to GPIO17, PWM pin to GPIO18
+- [ ] Connect the temperature sensor power and ground to the 3.3V and GND
 - [ ] Connect the temperature sensor output to GPIO16
 
 ### Control electronics
