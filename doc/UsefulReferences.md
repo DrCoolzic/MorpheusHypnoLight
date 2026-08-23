@@ -14,6 +14,7 @@
 - [Using Temperature-Sensing Diodes with Remote Thermal Sensors](https://ww1.microchip.com/downloads/en/AppNotes/000001839A.pdf)
 - [EMC2101 Fan Controller](https://learn.adafruit.com/emc2101-fan-controller-and-temperature-sensor) [2N3904](https://fr.aliexpress.com/item/1005003384179636.html)
 - [TMP35/TMP36/TMP37 (Rev. H) Datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/TMP35_36_37.pdf)  - [TMP36GT9Z TO92](https://fr.aliexpress.com/item/1005009466938545.html)
+- [Latching Power Switch Circuit (Auto Power Off Circuit)](https://randomnerdtutorials.com/latching-power-switch-circuit-auto-power-off-circuit-esp32-esp8266-arduino/)
 
 ## SparkFun References
 

@@ -21,19 +21,26 @@ The enclosure is a **3 mm thick** wall frame into which the aluminium plate is r
 
 The plate is recessed by **10 mm** (5 mm for the plate + 5 mm for the LEDs).
 
-Total side-wall height: **60 mm**, broken down as:
+Total side-wall height: **55 mm**, broken down as:
 
 - 10 mm: plate recess (plate + LEDs)
 - 22 mm: electronics
-- 3 mm: clearance
+- 8 mm: clearance
 - 15 mm: fan
+
+Horizontal slots in walls (4 slots)
+
+- 3.5mm radius
+- 23 mm long
+- spacing 10 mm
+- center slot 36.5 mm from bottom
 
 ## Plate Mounting Standoffs
 
 ### Corner Standoffs
 
 - 4 square standoffs, **10 x 10 mm**
-- Height: **40 mm** (50 mm total - 10 mm recess)
+- Height: **45 mm** (55 mm total - 10 mm recess)
 - The aluminum plate is screwed onto these standoffs.
 
 ### Mid-Side Standoffs
