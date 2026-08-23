@@ -37,6 +37,10 @@ All command messages are written to the command characteristic. The first byte i
 | `0x20` | `UPDATE_STEP_START` | 1 byte: step_index, 2 bytes: step_size | Start a single-step update transfer. |
 | `0x21` | `UPDATE_STEP_CHUNK` | 2 bytes: offset + data | Place data bytes at the given offset in the step update buffer. |
 | `0x22` | `UPDATE_STEP_COMMIT` | none | Validate and apply the updated step. |
+| `0x30` | `WIFI_SET_CREDENTIALS` | 1 byte: ssid_len, ssid bytes, 1 byte: password_len, password bytes | Store the SSID/password in NVS and trigger a connection attempt. See [`wifi_protocol.md`](wifi_protocol.md). |
+| `0x31` | `WIFI_CONNECT` | none | (Re)attempt to connect using the stored Wi-Fi credentials, e.g. after a reboot or network change. |
+| `0x32` | `WIFI_DISCONNECT` | none | Disconnect from Wi-Fi and stop the TCP command server, forcing BLE-only operation. |
+| `0x33` | `WIFI_GET_STATUS` | none | Request an immediate Wi-Fi status notification instead of waiting for a state change. |
 
 Every `*_START` command resets the corresponding transfer state. The central should send chunks in increasing offset order. GATT writes are acknowledged at the ATT level, so no additional per-fragment acknowledgement is used.
 
@@ -50,6 +54,19 @@ The status characteristic emits a 2-byte notification after each command complet
 | 1 | Result code: `0x00` success, `0x01` invalid command, `0x02` invalid argument, `0x03` transfer out of range, `0x04` sequence validation failed, `0x05` load failed, `0xFF` internal error. |
 
 A notification is also emitted when the central subscribes, echoing `0x00` with result `0x00`.
+
+## Wi-Fi Status Notification
+
+Whenever the Wi-Fi connection state changes, or in response to `WIFI_GET_STATUS`, a 8-byte notification is emitted on the status characteristic instead of the usual 2-byte payload:
+
+| Byte | Meaning |
+| --- | --- |
+| 0 | `0x33`: marker identifying this as a Wi-Fi status payload, whether sent as the reply to `WIFI_GET_STATUS` or emitted asynchronously on a state change. |
+| 1 | State: `0x00` disconnected, `0x01` connecting, `0x02` connected, `0x03` connection failed (bad credentials / AP not found / timeout). |
+| 2-5 | IPv4 address (4 bytes, little-endian octets), all zero if not connected. |
+| 6-7 | TCP command port (little-endian uint16). |
+
+See [`wifi_protocol.md`](wifi_protocol.md) for the full Wi-Fi provisioning flow and the TCP command protocol used once the device is connected to Wi-Fi.
 
 ## Full-Sequence Transfer Flow
 

@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include "ble.h"
+#include "command_tcp.h"
 #include "esp_console.h"
 #include "esp_err.h"
 #include "esp_log.h"
@@ -35,10 +36,15 @@
 #include "sequence.h"
 #include "test.h"
 #include "test_sequence_compact_data.h"
+#include "wifi_manager.h"
 
 static const char *TAG = "sequence_demo";
 
 #define OSCILLATOR_TICK_PERIOD_US 1000
+
+/** @brief TCP port used by the future Wi-Fi command server
+ * (doc/wifi_protocol.md). */
+#define WIFI_COMMAND_PORT 3333
 
 /**
  * @brief Generate waveform samples and apply them to the LED outputs.
@@ -294,8 +300,7 @@ static void start_advertising_blink(void) {
     ESP_ERROR_CHECK(led_engine_set_static(osc_id, &cg_static));
     ESP_ERROR_CHECK(led_engine_set_frequency(osc_id, 0.6f));
     ESP_ERROR_CHECK(led_engine_set_brightness(osc_id, 0.05f));
-    ESP_ERROR_CHECK(
-        led_engine_set_duty_cycle(osc_id, 0.5f));
+    ESP_ERROR_CHECK(led_engine_set_duty_cycle(osc_id, 0.5f));
 
     // const modulator_config_t cg_blink = {
     //     .mode = MODULATOR_MODE_LFO,
@@ -350,6 +355,10 @@ void app_main(void) {
 #else
   ESP_LOGI(TAG, "Firmware ready - waiting for start command");
 #endif
+
+  ESP_LOGI(TAG, "Initializing Wi-Fi manager");
+  ESP_ERROR_CHECK(wifi_manager_init(WIFI_COMMAND_PORT));
+  ESP_ERROR_CHECK(command_tcp_init());
 
   ESP_LOGI(TAG, "Starting BLE peripheral");
 #ifndef FIRMWARE_TEST_MODE

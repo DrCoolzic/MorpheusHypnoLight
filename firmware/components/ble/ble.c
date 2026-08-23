@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "command_dispatch.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "host/ble_gap.h"
@@ -16,14 +17,13 @@
 #include "host/ble_hs.h"
 #include "host/ble_hs_mbuf.h"
 #include "host/ble_uuid.h"
-#include "led_control.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "nvs_flash.h"
 #include "os/os_mbuf.h"
-#include "sequence.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
+#include "wifi_manager.h"
 
 /** @brief Log tag for the BLE component. */
 #define MHL_TAG "mhl_ble"
@@ -42,11 +42,9 @@
 /** @brief Maximum GATT write length (ATT maximum payload). */
 #define MHL_BLE_MAX_WRITE_LEN 517U
 
-/** @brief Buffer size for a complete compact sequence transfer. */
-#define MHL_BLE_TRANSFER_BUFFER_SIZE (14U + 112U * SEQUENCE_MAX_STEPS)
-
-/** @brief Buffer size for a single-step compact update (header + one step). */
-#define MHL_BLE_UPDATE_BUFFER_SIZE (14U + 112U)
+/** @brief Maximum size of a status notification payload (command status is
+ * 2 bytes; the future Wi-Fi status notification is 8 bytes). */
+#define MHL_BLE_STATUS_MAX_LEN 8U
 
 static const ble_uuid128_t mhl_service_uuid = BLE_UUID128_INIT(MHL_SVC_UUID128);
 static const ble_uuid128_t mhl_command_uuid = BLE_UUID128_INIT(MHL_CMD_UUID128);
@@ -59,46 +57,37 @@ static uint16_t command_attr_handle;
 /** @brief Optional callback to notify the application of connect/disconnect. */
 static ble_connection_cb_t s_connection_cb = NULL;
 
+/** @brief Currently connected central's handle, or BLE_HS_CONN_HANDLE_NONE. */
+static uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+
 static uint8_t command_rx_buffer[MHL_BLE_MAX_WRITE_LEN];
-static uint8_t transfer_buffer[MHL_BLE_TRANSFER_BUFFER_SIZE];
-static uint8_t update_buffer[MHL_BLE_UPDATE_BUFFER_SIZE];
-
-static uint32_t transfer_expected = 0U;
-static uint8_t update_step_index = 0U;
-static uint16_t update_expected = 0U;
-static bool update_in_progress = false;
-
-static uint8_t last_status[2] = {0x00U, 0x00U};
+static uint8_t last_status[MHL_BLE_STATUS_MAX_LEN] = {0};
+static uint16_t last_status_len = 0U;
 
 /**
- * @brief Decode a little-endian uint16_t from the given buffer.
- */
-static uint16_t read_u16_le(const uint8_t *data) {
-  return (uint16_t)data[0] | ((uint16_t)data[1] << 8U);
-}
-
-/**
- * @brief Decode a little-endian uint32_t from the given buffer.
- */
-static uint32_t read_u32_le(const uint8_t *data) {
-  return (uint32_t)data[0] | ((uint32_t)data[1] << 8U) |
-         ((uint32_t)data[2] << 16U) | ((uint32_t)data[3] << 24U);
-}
-
-/**
- * @brief Send a 2-byte status notification to the connected central.
+ * @brief Reply callback passed to command_dispatch_process().
  *
- * @param[in] op Opcode echoed in the notification.
- * @param[in] code Result code for that opcode.
+ * Sends the status payload as a notification on the status characteristic to
+ * the connection handle carried in @p reply_ctx.
+ *
+ * @param[in] reply_ctx Connection handle, stored as a pointer-sized value.
+ * @param[in] data Status payload bytes (see command_dispatch.h).
+ * @param[in] len Number of valid bytes in @p data; must not exceed
+ *            MHL_BLE_STATUS_MAX_LEN.
  */
-static void mhl_send_status(uint16_t conn, uint8_t op, uint8_t code) {
+static void mhl_reply_cb(void *reply_ctx, const uint8_t *data, uint16_t len) {
+  const uint16_t conn = (uint16_t)(uintptr_t)reply_ctx;
   if (conn == BLE_HS_CONN_HANDLE_NONE) {
     ESP_LOGI(MHL_TAG, "status dropped, no conn");
     return;
   }
-  last_status[0] = op;
-  last_status[1] = code;
-  struct os_mbuf *om = ble_hs_mbuf_from_flat(last_status, sizeof(last_status));
+  if (len > MHL_BLE_STATUS_MAX_LEN) {
+    ESP_LOGE(MHL_TAG, "status payload too large: %u", len);
+    return;
+  }
+  memcpy(last_status, data, len);
+  last_status_len = len;
+  struct os_mbuf *om = ble_hs_mbuf_from_flat(last_status, last_status_len);
   if (om == NULL) {
     ESP_LOGI(MHL_TAG, "status mbuf alloc failed");
     return;
@@ -107,187 +96,28 @@ static void mhl_send_status(uint16_t conn, uint8_t op, uint8_t code) {
   if (rc != 0) {
     os_mbuf_free_chain(om);
   }
-  ESP_LOGI(MHL_TAG, "notify op=0x%02x code=0x%02x rc=%d", op, code, rc);
+  ESP_LOGI(MHL_TAG, "notify op=0x%02x len=%u rc=%d", data[0], len, rc);
 }
 
 /**
- * @brief Map an ESP-IDF error to a BLE status result byte.
+ * @brief Wi-Fi state-change callback registered with wifi_manager.
  *
- * @param[in] err Error returned by a sequence or control call.
- * @param[in] validation_code Code used for validation/argument failures.
- * @param[in] apply_code Code used for load/apply failures.
- * @return Result byte to send in the status notification.
+ * Pushes an unsolicited Wi-Fi status notification to the currently connected
+ * central, if any, using the same 8-byte payload format as the WIFI_GET_STATUS
+ * reply (see doc/ble_protocol.md).
  */
-static uint8_t mhl_map_esp_err(esp_err_t err, uint8_t validation_code,
-                               uint8_t apply_code) {
-  if (err == ESP_OK) {
-    return 0x00U;
-  }
-  if (err == ESP_ERR_INVALID_ARG) {
-    return validation_code;
-  }
-  return apply_code;
-}
-
-/**
- * @brief Stop playback, seek to zero, and turn all LEDs off.
- */
-static void mhl_stop_playback(void) { (void)sequence_stop(); }
-
-/**
- * @brief Process a validated command payload.
- *
- * @param[in] conn Connection handle for status replies.
- * @param[in] data Command payload.
- * @param[in] len Command payload length.
- */
-static void mhl_process_command(uint16_t conn, const uint8_t *data,
-                                uint16_t len) {
-  const uint8_t op = data[0];
-  uint8_t result = 0x00U;
-
-  switch (op) {
-  case 0x01U: /* PLAY */
-    result = mhl_map_esp_err(sequence_play(), 0xFFU, 0xFFU);
-    break;
-
-  case 0x02U: /* PAUSE */
-    result = mhl_map_esp_err(sequence_pause(), 0xFFU, 0xFFU);
-    break;
-
-  case 0x03U: /* STOP */
-    mhl_stop_playback();
-    result = 0x00U;
-    break;
-
-  case 0x04U: /* SEEK */
-    if (len < 5U) {
-      result = 0x02U;
-    } else {
-      const uint32_t position_ms = read_u32_le(&data[1]);
-      result = mhl_map_esp_err(sequence_seek(position_ms), 0x02U, 0xFFU);
-    }
-    break;
-
-  case 0x05U: /* BRIGHTNESS */
-    if (len < 2U || data[1] > 100U) {
-      result = 0x02U;
-    } else {
-      const float brightness = (float)data[1] / 100.0f;
-      result = mhl_map_esp_err(led_control_set_global_brightness(brightness),
-                               0x02U, 0xFFU);
-    }
-    break;
-
-  case 0x06U: /* SET_MODE */
-    if (len < 2U || data[1] > 1U) {
-      result = 0x02U;
-    } else {
-      sequence_set_mode(data[1] == 0U ? SEQUENCE_MODE_PLAYER
-                                      : SEQUENCE_MODE_EDITOR);
-      result = 0x00U;
-    }
-    break;
-
-  case 0x10U: /* LOAD_START */
-    if (len < 5U) {
-      result = 0x02U;
-    } else {
-      const uint32_t size = read_u32_le(&data[1]);
-      if (size > MHL_BLE_TRANSFER_BUFFER_SIZE) {
-        result = 0x03U;
-      } else {
-        transfer_expected = size;
-        update_in_progress = false;
-        result = 0x00U;
-      }
-    }
-    break;
-
-  case 0x11U: { /* LOAD_CHUNK */
-    if (len < 3U) {
-      result = 0x02U;
-      break;
-    }
-    const uint16_t offset = read_u16_le(&data[1]);
-    const uint16_t payload_len = len - 3U;
-    if ((uint32_t)offset + payload_len > transfer_expected) {
-      result = 0x03U;
-    } else {
-      memcpy(&transfer_buffer[offset], &data[3], payload_len);
-      result = 0x00U;
-    }
-    break;
-  }
-
-  case 0x12U: /* LOAD_COMMIT */
-    if (transfer_expected == 0U) {
-      result = 0x04U;
-    } else {
-      const esp_err_t err =
-          sequence_load_compact(transfer_buffer, transfer_expected);
-      result = mhl_map_esp_err(err, 0x04U, 0x05U);
-    }
-    break;
-
-  case 0x20U: /* UPDATE_STEP_START */
-    if (len < 4U) {
-      result = 0x02U;
-    } else {
-      const uint16_t size = read_u16_le(&data[2]);
-      if (size > MHL_BLE_UPDATE_BUFFER_SIZE) {
-        result = 0x03U;
-      } else {
-        update_step_index = data[1];
-        update_expected = size;
-        update_in_progress = true;
-        result = 0x00U;
-      }
-    }
-    break;
-
-  case 0x21U: { /* UPDATE_STEP_CHUNK */
-    if (len < 3U) {
-      result = 0x02U;
-      break;
-    }
-    const uint16_t offset = read_u16_le(&data[1]);
-    const uint16_t payload_len = len - 3U;
-    if (!update_in_progress ||
-        (uint32_t)offset + payload_len > update_expected) {
-      result = 0x03U;
-    } else {
-      memcpy(&update_buffer[offset], &data[3], payload_len);
-      result = 0x00U;
-    }
-    break;
-  }
-
-  case 0x22U: { /* UPDATE_STEP_COMMIT */
-    if (!update_in_progress) {
-      result = 0x02U;
-      break;
-    }
-    sequence_step_t temp;
-    uint32_t count = 0U;
-    esp_err_t err = sequence_decode_compact(update_buffer, update_expected,
-                                            &temp, 1U, &count);
-    if (err != ESP_OK || count != 1U) {
-      result = 0x04U;
-    } else {
-      err = sequence_replace_step(update_step_index, &temp);
-      result = mhl_map_esp_err(err, 0x04U, 0x05U);
-    }
-    update_in_progress = false;
-    break;
-  }
-
-  default:
-    result = 0x01U;
-    break;
-  }
-
-  mhl_send_status(conn, op, result);
+static void mhl_on_wifi_state_changed(const wifi_mgr_status_t *status) {
+  const uint8_t payload[8] = {
+      0x33U,
+      (uint8_t)status->state,
+      status->ip[0],
+      status->ip[1],
+      status->ip[2],
+      status->ip[3],
+      (uint8_t)(status->port & 0xFFU),
+      (uint8_t)((status->port >> 8) & 0xFFU),
+  };
+  mhl_reply_cb((void *)(uintptr_t)s_conn_handle, payload, sizeof(payload));
 }
 
 /**
@@ -306,7 +136,9 @@ static int mhl_access_cb(uint16_t conn, uint16_t attr_handle,
     ESP_LOGI(MHL_TAG, "command write conn=%u attr=%u len=%u", conn, attr_handle,
              len);
     if (len == 0U || len > MHL_BLE_MAX_WRITE_LEN) {
-      mhl_send_status(conn, 0x00U, 0x02U);
+      const uint8_t invalid_status[2] = {0x00U, 0x02U};
+      mhl_reply_cb((void *)(uintptr_t)conn, invalid_status,
+                   sizeof(invalid_status));
       return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
     }
 
@@ -316,7 +148,8 @@ static int mhl_access_cb(uint16_t conn, uint16_t attr_handle,
       return BLE_ATT_ERR_UNLIKELY;
     }
 
-    mhl_process_command(conn, command_rx_buffer, len);
+    command_dispatch_process((void *)(uintptr_t)conn, mhl_reply_cb,
+                             command_rx_buffer, len);
     return 0;
   }
 
@@ -324,7 +157,7 @@ static int mhl_access_cb(uint16_t conn, uint16_t attr_handle,
     if (ctxt->op != BLE_GATT_ACCESS_OP_READ_CHR) {
       return BLE_ATT_ERR_READ_NOT_PERMITTED;
     }
-    if (os_mbuf_append(ctxt->om, last_status, sizeof(last_status)) != 0) {
+    if (os_mbuf_append(ctxt->om, last_status, last_status_len) != 0) {
       return BLE_ATT_ERR_INSUFFICIENT_RES;
     }
     return 0;
@@ -423,6 +256,7 @@ static int mhl_gap_event(struct ble_gap_event *event, void *arg) {
   case BLE_GAP_EVENT_CONNECT:
     if (event->connect.status == 0) {
       ESP_LOGI(MHL_TAG, "connected");
+      s_conn_handle = event->connect.conn_handle;
       if (s_connection_cb != NULL) {
         s_connection_cb(true);
       }
@@ -434,6 +268,7 @@ static int mhl_gap_event(struct ble_gap_event *event, void *arg) {
 
   case BLE_GAP_EVENT_DISCONNECT:
     ESP_LOGI(MHL_TAG, "disconnect; restarting advertising");
+    s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
     mhl_start_advertise();
     if (s_connection_cb != NULL) {
       s_connection_cb(false);
@@ -500,5 +335,8 @@ esp_err_t ble_init(void) {
   }
 
   nimble_port_freertos_init(mhl_host_task);
+
+  ESP_ERROR_CHECK(wifi_manager_add_state_callback(mhl_on_wifi_state_changed));
+
   return ESP_OK;
 }

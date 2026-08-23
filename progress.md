@@ -1,6 +1,6 @@
 # MorpheusHypno - Progress Notes
 
-Last updated: 2026-08-10
+Last updated: 2026-08-23
 
 ## Session summary (Editor/Player mode + MainPage UI)
 
@@ -140,7 +140,7 @@ Build status: solution builds successfully and has been validated on device.
 
 ## Session 2026-08-06 (suite): RealtimeEditor auto-play fix + Copy/Paste plan
 
-### Terminé
+### Termine
 
 - Correction du passage auto en mode Play quand on modifie un parametre d'oscillateur en Stop.
   - Fichier: `MPHEditor/ViewModels/RealtimeEditorViewModel.cs`.
@@ -382,3 +382,103 @@ Solution builds successfully for both targets (`net10.0-android` and `net10.0-wi
 - Waveform with overlaid timeline (import from Morpheus)
 - CutStep, MoveBorder, RandomizeStep, RandomizeProperties implementations
 - Edit Metadata (consider simplifying bilingual metadata to single-language)
+
+## Session 2026-08-23: Wi-Fi transport for the firmware (steps 1-3 of the Wi-Fi design)
+
+Design reference: `doc/wifi_protocol.md` and `doc/ble_protocol.md` (Wi-Fi Status
+Notification section). Goal: add a Wi-Fi TCP command transport alongside BLE, reusing
+the same opcode dispatch, so the app can eventually use Wi-Fi for large/frequent
+transfers while keeping BLE for provisioning and fallback.
+
+### Step 1: extracted shared command dispatch
+
+- New component `Firmware/components/command_dispatch/` (`command_dispatch.h/.c`):
+  `command_dispatch_process(reply_ctx, reply_fn, data, len)` now contains all opcode
+  handling (`PLAY`/`PAUSE`/`STOP`/`SEEK`/`BRIGHTNESS`/`SET_MODE`/`LOAD_*`/`UPDATE_STEP_*`),
+  previously inline in `ble.c`. `ble.c` was refactored to call this function from its
+  GATT write handler (`mhl_access_cb`), passing the NimBLE connection handle as
+  `reply_ctx` and `mhl_reply_cb` (BLE notify) as the reply callback. This makes the
+  transport (BLE vs TCP) fully decoupled from opcode logic.
+- Build note: after this refactor, `idf.py build` hung for 2+ hours with 100%+ CPU and a
+  runaway `ccache.exe`/xtensa-esp-elf-gcc memory footprint (~170 MB per ccache process,
+  seen in Process Explorer). Root cause suspected: a corrupted `build/` directory
+  (stale Ninja dependency graph) from earlier interrupted (Ctrl+C) build attempts.
+  **Fix: delete the `build/` directory and rebuild from scratch** - resolved, full
+  rebuild then took under 4 minutes with normal (~26%) CPU usage. Keep this in mind if
+  a build ever becomes abnormally slow after an interrupted build.
+
+### Step 2: Wi-Fi provisioning opcodes + wifi_manager component
+
+- New component `Firmware/components/wifi_manager/` (`wifi_manager.h/.c`): owns the
+  ESP-IDF Wi-Fi STA driver lifecycle. Credentials are persisted via `esp_wifi`'s native
+  flash storage (`wifi_config_t` + `WIFI_STORAGE_FLASH`, no manual NVS handling needed).
+  Auto-reconnects at boot if credentials are already stored. Exposes
+  `wifi_mgr_state_t` (`DISCONNECTED`/`CONNECTING`/`CONNECTED`/`FAILED`) and a status
+  struct (state, IPv4, TCP port), broadcast to multiple registered callbacks via
+  `wifi_manager_add_state_callback()` (up to `WIFI_MGR_MAX_STATE_CALLBACKS` = 4
+  subscribers; needed because both `ble.c` and `command_tcp.c` subscribe independently).
+- `command_dispatch.c`: added opcodes `0x30`-`0x33` (`WIFI_SET_CREDENTIALS`,
+  `WIFI_CONNECT`, `WIFI_DISCONNECT`, `WIFI_GET_STATUS`). `WIFI_GET_STATUS` returns an
+  8-byte payload (op marker `0x33`, state, 4 IP octets, 2-byte LE port) instead of the
+  usual 2-byte status.
+- `ble.c`: tracks the active NimBLE `conn_handle` (`s_conn_handle`, set/cleared on
+  GAP connect/disconnect events) so `mhl_on_wifi_state_changed()` can push unsolicited
+  8-byte Wi-Fi status notifications to the connected central whenever the state changes
+  (not just in reply to `WIFI_GET_STATUS`).
+- Doc fix: `doc/ble_protocol.md` had a copy-paste bug (status byte 0 documented as
+  `0x32` instead of `0x33`, the actual `WIFI_GET_STATUS` opcode) - corrected.
+- Doc resolved: `doc/wifi_protocol.md`'s "exact TCP port" open point resolved to
+  **3333** (`WIFI_COMMAND_PORT` in `Firmware/main/main.c`).
+- `main.c`: calls `wifi_manager_init(WIFI_COMMAND_PORT)` before `ble_init()`.
+
+### Step 3: TCP command server
+
+- New component `Firmware/components/command_tcp/` (`command_tcp.h/.c`): a FreeRTOS
+  task listens on the Wi-Fi command port, accepts one client connection at a time, and
+  serves it with the framing described in `wifi_protocol.md` (2-byte little-endian
+  length prefix, both directions). Reuses `command_dispatch_process()` directly - no
+  opcode logic duplicated. `command_tcp_init()` just registers a wifi_manager state
+  callback that starts the server on `CONNECTED` and stops it otherwise.
+- `main.c`: calls `command_tcp_init()` right after `wifi_manager_init()`.
+- Max framed message size: `COMMAND_TCP_MAX_MSG_LEN` = 4096 bytes (larger than the BLE
+  ATT MTU, per the design goal of bigger `LOAD_CHUNK`/`UPDATE_STEP_CHUNK` payloads over
+  Wi-Fi; still opcode-chunked, not a single-shot whole-sequence transfer).
+
+### End-to-end hardware validation (2026-08-23)
+
+Full manual test performed on real ESP32-S3 hardware using nRF Connect (BLE) + a Python
+one-liner (TCP). Steps and results documented in `doc/test_nrf_connect.md`:
+
+1. `WIFI_SET_CREDENTIALS` (`0x30`) sent via BLE with real SSID/password -> `30 00`
+   (success) notification received.
+2. Device connected to Wi-Fi (`MontryResidents`), logs confirmed
+   `wifi_manager: connected, ip=192.168.1.110` and `command_tcp: listening on port 3333`.
+3. Unsolicited BLE status notification received: `33 02 C0 A8 01 6E 05 0D` - correctly
+   decodes to state=CONNECTED, IP 192.168.1.110, port 3333.
+4. Raw TCP `PLAY` (`0x01`) command sent from a PC on the same network
+   (`python -c "...socket.create_connection(('192.168.1.110',3333),5)..."`) -> reply
+   `02000100` (length=2, op=0x01, result=0x00 success), device started playing.
+
+**Firmware-side Wi-Fi transport (steps 1-3) is now validated end-to-end.**
+
+### Not done yet (firmware side)
+
+- No automated/scripted test suite for the Wi-Fi transport (only manual nRF Connect +
+  one-off Python test so far).
+- No TCP authentication/token (open point, noted as a pre-shipping concern in
+  `doc/wifi_protocol.md`).
+- No custom Wi-Fi reconnect backoff policy (relies on ESP-IDF's built-in driver
+  behavior).
+- NVS/partition table flash-size mismatch noticed in boot logs (chip has 16 MB flash,
+  binary image header declares 2 MB) - not investigated, not blocking current tests.
+
+### Next step (not started)
+
+- Step 4: MPHEditor (app) side Wi-Fi transport - implement a TCP counterpart to the
+  existing BLE command channel, with transport selection/fallback logic (use Wi-Fi once
+  connected/known IP, fall back to BLE otherwise).
+
+### Build status
+
+Firmware builds successfully (`idf.py build`) and has been validated on real ESP32-S3
+hardware for BLE provisioning, Wi-Fi connection, and the TCP command server.
