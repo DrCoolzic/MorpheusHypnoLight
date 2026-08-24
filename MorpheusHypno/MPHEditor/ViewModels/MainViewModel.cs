@@ -1,4 +1,6 @@
+using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -22,16 +24,20 @@ public partial class MainViewModel : ObservableObject
     //private MPHSequence? _currentMphSequence;
     private bool _connectCommand = false;
     private WifiStatus? _lastWifiStatus;
+    private readonly IFirmwareUpdateService _firmwareUpdateService;
+    private FirmwarePackage? _latestFirmwarePackage;
 
     public MainViewModel(
         ILogger<MainViewModel> logger,
         IBleService bleService,
         ISequencePlayerService sequencePlayerService,
         IMPHElementService mpHElementService,
-        IEditorModeService editorModeService)
+        IEditorModeService editorModeService,
+        IFirmwareUpdateService firmwareUpdateService)
     {
         _logger = logger;
         _bleService = bleService;
+        _firmwareUpdateService = firmwareUpdateService;
         //_sequencePlayerService = sequencePlayerService;
         _mes = mpHElementService;
         _editorModeService = editorModeService;
@@ -145,6 +151,63 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string WifiStatusMessage { get; set; } = "Wi-Fi: unknown";
+
+    [ObservableProperty]
+    public partial Version? DeviceFirmwareVersion { get; set; }
+
+    [ObservableProperty]
+    public partial Version? AvailableFirmwareVersion { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsUpdatingFirmware { get; set; }
+
+    [ObservableProperty]
+    public partial double FirmwareUpdateProgress { get; set; }
+
+    [ObservableProperty]
+    public partial bool FirmwareUpdateButtonVisible { get; set; }
+
+    public bool FirmwareUpdateAvailable =>
+        DeviceFirmwareVersion is not null &&
+        AvailableFirmwareVersion is not null &&
+        IsWifiTransportActive &&
+        AvailableFirmwareVersion.CompareTo(DeviceFirmwareVersion) > 0;
+
+    public string FirmwareUpdateMessage =>
+        DeviceFirmwareVersion is not null && AvailableFirmwareVersion is not null
+            ? $"Device: {DeviceFirmwareVersion} → {AvailableFirmwareVersion}"
+            : "No firmware update available";
+
+    partial void OnDeviceFirmwareVersionChanged(Version? value)
+    {
+        OnPropertyChanged(nameof(FirmwareUpdateAvailable));
+        OnPropertyChanged(nameof(FirmwareUpdateMessage));
+        UpdateFirmwareButtonVisibility();
+    }
+
+    partial void OnAvailableFirmwareVersionChanged(Version? value)
+    {
+        OnPropertyChanged(nameof(FirmwareUpdateAvailable));
+        OnPropertyChanged(nameof(FirmwareUpdateMessage));
+        UpdateFirmwareButtonVisibility();
+    }
+
+    partial void OnIsWifiTransportActiveChanged(bool value)
+    {
+        OnPropertyChanged(nameof(FirmwareUpdateAvailable));
+        OnPropertyChanged(nameof(FirmwareUpdateMessage));
+        UpdateFirmwareButtonVisibility();
+    }
+
+    partial void OnIsUpdatingFirmwareChanged(bool value)
+    {
+        UpdateFirmwareButtonVisibility();
+    }
+
+    private void UpdateFirmwareButtonVisibility()
+    {
+        FirmwareUpdateButtonVisible = FirmwareUpdateAvailable && !IsUpdatingFirmware;
+    }
 
     /// <summary>
     /// Simple text glyph used in place of a dedicated Wi-Fi icon asset.
@@ -802,5 +865,80 @@ public partial class MainViewModel : ObservableObject
         {
             ["MPHSequence"] = sequence,
         });
+    }
+
+    [RelayCommand]
+    private async Task CheckFirmwareUpdateAsync()
+    {
+        _logger.LogInformation("Checking for available firmware updates");
+
+        try
+        {
+            var packages = await _firmwareUpdateService.ScanAvailableFirmwareAsync();
+            _latestFirmwarePackage = packages
+                .Where(p => p.ParsedVersion is not null)
+                .OrderByDescending(p => p.ParsedVersion)
+                .FirstOrDefault();
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                AvailableFirmwareVersion = _latestFirmwarePackage?.ParsedVersion;
+            });
+
+            var deviceVersion = await _firmwareUpdateService.GetDeviceVersionAsync();
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                DeviceFirmwareVersion = deviceVersion;
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to check firmware updates");
+        }
+    }
+
+    [RelayCommand]
+    private async Task UpdateFirmwareAsync()
+    {
+        if (_latestFirmwarePackage is null || !FirmwareUpdateAvailable)
+        {
+            _logger.LogWarning("No firmware update is available");
+            return;
+        }
+
+        if (!IsWifiTransportActive)
+        {
+            await Shell.Current.DisplayAlertAsync("Firmware Update", "OTA requires an active Wi-Fi transport.", "OK");
+            return;
+        }
+
+        _logger.LogInformation("Starting OTA firmware update to version {Version}", _latestFirmwarePackage.Version);
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            IsUpdatingFirmware = true;
+            FirmwareUpdateProgress = 0.0;
+        });
+
+        var progress = new Progress<double>(p => MainThread.BeginInvokeOnMainThread(() => FirmwareUpdateProgress = p));
+
+        try
+        {
+            await _firmwareUpdateService.UpdateDeviceAsync(_latestFirmwarePackage, progress);
+            await Shell.Current.DisplayAlertAsync("Firmware Update", "Update completed successfully.", "OK");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Firmware update failed");
+            await Shell.Current.DisplayAlertAsync("Firmware Update", $"Update failed: {ex.Message}", "OK");
+        }
+        finally
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                IsUpdatingFirmware = false;
+            });
+            _ = CheckFirmwareUpdateAsync();
+        }
     }
 }

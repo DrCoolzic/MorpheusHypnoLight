@@ -72,5 +72,17 @@ namespace MPHEditor.Utilities
             Directory.CreateDirectory(stepsPath);
             return stepsPath;
         }
+
+        /// <summary>
+        /// Returns the path to the directory where local firmware update packages and the
+        /// firmware manifest are stored, creating it if it does not exist yet.
+        /// </summary>
+        /// <returns>The path to the "Firmware" directory under the app data directory.</returns>
+        public static string GetFirmwareDirectory()
+        {
+            var firmwarePath = Path.Combine(GetAppDataDirectory(), "Firmware");
+            Directory.CreateDirectory(firmwarePath);
+            return firmwarePath;
+        }
     }
 }
