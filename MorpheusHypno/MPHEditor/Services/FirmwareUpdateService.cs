@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -30,56 +29,45 @@ public sealed class FirmwareUpdateService : IFirmwareUpdateService
     public async Task<IReadOnlyList<FirmwarePackage>> ScanAvailableFirmwareAsync()
     {
         var firmwareDir = AppDirectories.GetFirmwareDirectory();
-        var manifestPath = Path.Combine(firmwareDir, "manifest.json");
+        var binFiles = Directory.EnumerateFiles(firmwareDir, "*.bin").ToArray();
 
-        if (!File.Exists(manifestPath))
+        if (binFiles.Length == 0)
         {
-            _logger.LogInformation("No firmware manifest found at {Path}", manifestPath);
+            _logger.LogInformation("No firmware binaries found in {Path}", firmwareDir);
             return new List<FirmwarePackage>();
         }
 
-        string json;
-        try
+        if (binFiles.Length > 1)
         {
-            json = await File.ReadAllTextAsync(manifestPath).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to read firmware manifest");
+            _logger.LogWarning("Multiple firmware binaries found in {Path}; only one is allowed", firmwareDir);
             return new List<FirmwarePackage>();
         }
 
-        List<FirmwarePackage>? entries;
-        try
+        var binPath = binFiles[0];
+        var fileName = Path.GetFileName(binPath);
+        const string prefix = "firmware_";
+        var nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
+
+        if (!nameWithoutExt.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            entries = JsonSerializer.Deserialize<List<FirmwarePackage>>(json);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to parse firmware manifest");
+            _logger.LogWarning("Firmware binary {FileName} does not start with '{Prefix}'", fileName, prefix);
             return new List<FirmwarePackage>();
         }
 
-        if (entries is null || entries.Count == 0)
+        var version = nameWithoutExt.Substring(prefix.Length).Replace('_', '.');
+        if (!System.Version.TryParse(version, out _) || version.Contains(' '))
         {
+            _logger.LogWarning("Could not parse firmware version from {FileName}", fileName);
             return new List<FirmwarePackage>();
         }
 
-        var packages = new List<FirmwarePackage>(entries.Count);
-        foreach (var entry in entries)
+        var size = new FileInfo(binPath).Length;
+        var sha256 = await ComputeSha256Async(binPath, default).ConfigureAwait(false);
+
+        return new List<FirmwarePackage>
         {
-            var binPath = Path.Combine(firmwareDir, entry.FileName);
-            if (!File.Exists(binPath))
-            {
-                _logger.LogWarning("Firmware binary {FileName} declared in manifest but not found", entry.FileName);
-                continue;
-            }
-
-            var size = new FileInfo(binPath).Length;
-            packages.Add(entry with { FilePath = binPath, Size = size });
-        }
-
-        return packages;
+            new FirmwarePackage(fileName, version, binPath, size, sha256, null)
+        };
     }
 
     /// <inheritdoc />
