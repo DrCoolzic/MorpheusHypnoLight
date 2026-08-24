@@ -13,7 +13,7 @@ from pathlib import Path
 
 from bleak import BleakClient, BleakScanner
 
-# 128-bit UUIDs used by the firmware (must match doc/ble_protocol.md).
+# 128-bit UUIDs used by the firmware (must match doc/communication_protocol.md).
 CMD_UUID = "D4C38BC0-4F25-AF02-8F15-A1B5C2A60001"
 STATUS_UUID = "D4C38BC0-4F25-AF02-8F15-A1B5C2A60002"
 

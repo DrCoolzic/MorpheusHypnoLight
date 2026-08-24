@@ -225,7 +225,7 @@ Square and triangle are generated directly from the phase accumulator each tick 
 
 ## Bluetooth Communication
 
-The device is controlled over a Bluetooth Low Energy (BLE) connection. The transport uses a command/response protocol over a single write characteristic and a status notification characteristic. All message formats, service UUIDs, fragmentation rules, and error codes are detailed in [BLE Transport Protocol](ble_protocol.md).
+The device is controlled over a Bluetooth Low Energy (BLE) connection. The transport uses a command/response protocol over a single write characteristic and a status notification characteristic. All message formats, service UUIDs, fragmentation rules, and error codes are detailed in [Communication Protocol](communication_protocol.md).
 
 The main high-level commands supported by the firmware are:
 
@@ -236,7 +236,7 @@ The main high-level commands supported by the firmware are:
 - **Stop** — stops playback and resets to the beginning.
 - **Seek** — jumps to an absolute position in the sequence, in milliseconds.
 
-The following sections describe the data produced by these commands. The precise binary command format is documented in [BLE Transport Protocol](ble_protocol.md).
+The following sections describe the data produced by these commands. The precise binary command format is documented in [Communication Protocol](communication_protocol.md).
 
 ## Sequence Description
 
@@ -397,7 +397,7 @@ In Sequence Mode the device plays a pre-loaded sequence of steps. Each step has 
 
 #### Bluetooth Commands in Sequence Mode
 
-The high-level commands used in Sequence Mode are summarized below. The complete binary message format, fragmentation rules, and error codes are documented in [BLE Transport Protocol](ble_protocol.md).
+The high-level commands used in Sequence Mode are summarized below. The complete binary message format, fragmentation rules, and error codes are documented in [Communication Protocol](communication_protocol.md).
 
 | Command | Description |
 | --- | --- |

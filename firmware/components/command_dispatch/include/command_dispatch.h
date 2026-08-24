@@ -3,8 +3,8 @@
  * @brief Transport-agnostic Morpheus HypnoLight command dispatch.
  *
  * This module decodes and executes the opcode-based command protocol shared
- * by all transports (BLE, Wi-Fi TCP, ...). See `doc/ble_protocol.md` and
- * `doc/wifi_protocol.md` for the wire format. Each transport is responsible
+ * by all transports (BLE, Wi-Fi TCP, ...). See `doc/communication_protocol.md`
+ * for the wire format. Each transport is responsible
  * for framing/de-framing messages and for delivering the raw payload to
  * `command_dispatch_process()`, along with a reply callback used to send the
  * 2-byte (or, for Wi-Fi status, 8-byte) status response back to the caller.

@@ -104,7 +104,7 @@ static void mhl_reply_cb(void *reply_ctx, const uint8_t *data, uint16_t len) {
  *
  * Pushes an unsolicited Wi-Fi status notification to the currently connected
  * central, if any, using the same 8-byte payload format as the WIFI_GET_STATUS
- * reply (see doc/ble_protocol.md).
+ * reply (see doc/communication_protocol.md).
  */
 static void mhl_on_wifi_state_changed(const wifi_mgr_status_t *status) {
   const uint8_t payload[8] = {

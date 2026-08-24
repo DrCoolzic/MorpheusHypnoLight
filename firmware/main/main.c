@@ -42,8 +42,8 @@ static const char *TAG = "sequence_demo";
 
 #define OSCILLATOR_TICK_PERIOD_US 1000
 
-/** @brief TCP port used by the future Wi-Fi command server
- * (doc/wifi_protocol.md). */
+/** @brief TCP port used by the Wi-Fi command server
+ * (doc/communication_protocol.md). */
 #define WIFI_COMMAND_PORT 3333
 
 /**

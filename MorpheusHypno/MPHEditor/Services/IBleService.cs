@@ -59,7 +59,7 @@ public interface IBleService
     /// </summary>
     /// <remarks>
     /// The tuple contains the echoed opcode and the result code, as described in
-    /// <c>doc/ble_protocol.md</c>.
+    /// <c>doc/communication_protocol.md</c>.
     /// </remarks>
     event EventHandler<(byte Opcode, byte ResultCode)> CommandStatusReceived;
 
@@ -92,7 +92,7 @@ public interface IBleService
     /// Internally encodes <paramref name="seq"/> into the MHL compact wire format and drives the
     /// <c>LOAD_START</c> (<c>0x10</c>), <c>LOAD_CHUNK</c> (<c>0x11</c>), and <c>LOAD_COMMIT</c> (<c>0x12</c>)
     /// opcodes, fragmenting the payload according to the negotiated ATT MTU.
-    /// See <c>doc/ble_protocol.md</c> for the wire protocol.
+    /// See <c>doc/communication_protocol.md</c> for the wire protocol.
     /// </remarks>
     Task LoadSequenceAsync(Sequence seq);
 
@@ -105,21 +105,21 @@ public interface IBleService
     /// Internally encodes <paramref name="step"/> into the MHL compact wire format and drives the
     /// <c>UPDATE_STEP_START</c> (<c>0x20</c>), <c>UPDATE_STEP_CHUNK</c> (<c>0x21</c>), and
     /// <c>UPDATE_STEP_COMMIT</c> (<c>0x22</c>) opcodes, fragmenting the payload according to the
-    /// negotiated ATT MTU. See <c>doc/ble_protocol.md</c> for the wire protocol.
+    /// negotiated ATT MTU. See <c>doc/communication_protocol.md</c> for the wire protocol.
     /// </remarks>
     Task UpdateStepAsync(int stepIndex, Step step);
 
     /// <summary>
     /// Sends the <c>PLAY</c> command (opcode <c>0x01</c>) to start or resume playback.
     /// </summary>
-    /// <remarks>See <c>doc/ble_protocol.md</c> for the wire protocol.</remarks>
+    /// <remarks>See <c>doc/communication_protocol.md</c> for the wire protocol.</remarks>
     Task PlayAsync();
 
     /// <summary>
     /// Sends the <c>SEEK</c> command (opcode <c>0x04</c>) to jump to an absolute position.
     /// </summary>
     /// <param name="positionMs">The target position, in milliseconds.</param>
-    /// <remarks>See <c>doc/ble_protocol.md</c> for the wire protocol.</remarks>
+    /// <remarks>See <c>doc/communication_protocol.md</c> for the wire protocol.</remarks>
     Task SeekAsync(int positionMs);
 
     /// <summary>

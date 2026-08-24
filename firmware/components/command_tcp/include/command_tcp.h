@@ -2,11 +2,12 @@
  * @file command_tcp.h
  * @brief Wi-Fi TCP command server for Morpheus HypnoLight.
  *
- * Implements the Wi-Fi command transport described in `doc/wifi_protocol.md`:
- * a single persistent TCP connection, length-prefixed framing, reusing the
- * same opcode dispatch core as BLE (`command_dispatch_process()`). The
- * server is started automatically when Wi-Fi connects and stopped when it
- * disconnects, by subscribing to Wi-Fi state changes via `wifi_manager`.
+ * Implements the Wi-Fi command transport described in
+ * `doc/communication_protocol.md`: a single persistent TCP connection,
+ * length-prefixed framing, reusing the same opcode dispatch core as BLE
+ * (`command_dispatch_process()`). The server is started automatically when
+ * Wi-Fi connects and stopped when it disconnects, by subscribing to Wi-Fi state
+ * changes via `wifi_manager`.
  */
 
 #pragma once

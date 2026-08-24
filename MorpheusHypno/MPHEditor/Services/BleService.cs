@@ -671,7 +671,7 @@ public class BleService : IBleService
     /// </summary>
     /// <param name="sender">Event sender</param>
     /// <param name="e">Characteristic update event arguments containing the 2-byte status payload</param>
-    /// <remarks>See <c>doc/ble_protocol.md</c> for the status payload layout.</remarks>
+    /// <remarks>See <c>doc/communication_protocol.md</c> for the status payload layout.</remarks>
     private void OnStatusCharacteristicUpdated(object? sender, CharacteristicUpdatedEventArgs e)
     {
         var data = e.Characteristic.Value;
@@ -718,7 +718,7 @@ public class BleService : IBleService
     /// <summary>
     /// Sends the <c>PLAY</c> command (opcode <c>0x01</c>) to start or resume playback.
     /// </summary>
-    /// <remarks>See <c>doc/ble_protocol.md</c> for the wire protocol.</remarks>
+    /// <remarks>See <c>doc/communication_protocol.md</c> for the wire protocol.</remarks>
     public async Task PlayAsync()
     {
         if (!IsConnected || MHLCommandChannel is null)
@@ -732,7 +732,7 @@ public class BleService : IBleService
     /// Sends the <c>SEEK</c> command (opcode <c>0x04</c>) to jump to an absolute position.
     /// </summary>
     /// <param name="positionMs">The target position, in milliseconds.</param>
-    /// <remarks>See <c>doc/ble_protocol.md</c> for the wire protocol.</remarks>
+    /// <remarks>See <c>doc/communication_protocol.md</c> for the wire protocol.</remarks>
     public async Task SeekAsync(int positionMs)
     {
         if (!IsConnected || MHLCommandChannel is null)
@@ -757,7 +757,7 @@ public class BleService : IBleService
     /// Encodes <paramref name="seq"/> into the MHL compact wire format (see
     /// <see cref="CompactSequenceEncoder"/>) and drives <c>LOAD_START</c> (<c>0x10</c>), one or
     /// more <c>LOAD_CHUNK</c> (<c>0x11</c>) messages fragmented according to the negotiated ATT
-    /// MTU, and <c>LOAD_COMMIT</c> (<c>0x12</c>). See <c>doc/ble_protocol.md</c>.
+    /// MTU, and <c>LOAD_COMMIT</c> (<c>0x12</c>). See <c>doc/communication_protocol.md</c>.
     /// </remarks>
     public async Task LoadSequenceAsync(Sequence seq)
     {
@@ -783,7 +783,7 @@ public class BleService : IBleService
     /// <see cref="CompactSequenceEncoder"/>) and drives <c>UPDATE_STEP_START</c> (<c>0x20</c>), one
     /// or more <c>UPDATE_STEP_CHUNK</c> (<c>0x21</c>) messages fragmented according to the
     /// negotiated ATT MTU, and <c>UPDATE_STEP_COMMIT</c> (<c>0x22</c>).
-    /// See <c>doc/ble_protocol.md</c>.
+    /// See <c>doc/communication_protocol.md</c>.
     /// </remarks>
     public async Task UpdateStepAsync(int stepIndex, Step step)
     {

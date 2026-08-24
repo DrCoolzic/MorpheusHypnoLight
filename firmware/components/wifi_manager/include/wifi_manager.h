@@ -5,9 +5,8 @@
  * This module stores Wi-Fi credentials in NVS, drives the ESP-IDF Wi-Fi
  * station state machine, and reports connection state changes (disconnected,
  * connecting, connected with IP, failed) to an optional callback. It is used
- * by the BLE provisioning opcodes (`0x30`-`0x33`, see `doc/ble_protocol.md`)
- * and, in a later step, by the Wi-Fi TCP command transport
- * (`doc/wifi_protocol.md`).
+ * by the BLE provisioning opcodes (`0x30`-`0x33`) and by the Wi-Fi TCP command
+ * transport. See `doc/communication_protocol.md` for the full protocol.
  */
 
 #pragma once

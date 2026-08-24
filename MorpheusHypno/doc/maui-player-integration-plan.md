@@ -55,7 +55,7 @@ Out of scope initially: `MPManager`, cloud/server features, advanced localizatio
 ### Phase 3 — HypnoLight BLE Service
 
 1. Create a new `HypnoLightBleService` inspired by `MPHEditor/Services/BleService.cs` (`Plugin.BLE`).
-2. Implement the protocol documented in `doc/ble_protocol.md`: `LOAD_START`, `LOAD_CHUNK`, `LOAD_COMMIT`, `PLAY`, `PAUSE`, `STOP`, `SET_BRIGHTNESS`.
+2. Implement the protocol documented in `doc/communication_protocol.md`: `LOAD_START`, `LOAD_CHUNK`, `LOAD_COMMIT`, `PLAY`, `PAUSE`, `STOP`, `SET_BRIGHTNESS`.
 3. Handle MTU negotiation and configurable chunk sizes.
 
 ### Phase 4 — Runtime Player/Editor Modes
