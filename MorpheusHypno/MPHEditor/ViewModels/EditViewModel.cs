@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ public partial class EditViewModel : ObservableObject
 {
     private readonly ILogger<EditViewModel> _logger;
     private readonly IBleService _bleService;
+    private readonly MainViewModel _mvm;
     private readonly ISequencePlayerService _sequencePlayerService;
     private readonly IMPHElementService _mes;
     private readonly IAudioPeakExtractor _peakExtractor;
@@ -34,12 +36,14 @@ public partial class EditViewModel : ObservableObject
     public EditViewModel(
         ILogger<EditViewModel> logger,
         IBleService bleService,
+        MainViewModel mvm,
         ISequencePlayerService sequencePlayerService,
         IMPHElementService mpHElementService,
         IAudioPeakExtractor peakExtractor)
     {
         _logger = logger;
         _bleService = bleService;
+        _mvm = mvm;
         _sequencePlayerService = sequencePlayerService;
         _mes = mpHElementService;
         _peakExtractor = peakExtractor;
@@ -52,11 +56,25 @@ public partial class EditViewModel : ObservableObject
         _bleService.ConnectingChanged += (_, isConnecting) =>
             MainThread.BeginInvokeOnMainThread(() => IsConnecting = isConnecting);
 
+        // Wi-Fi status/icon and provisioning are owned by MainViewModel (singleton); simply
+        // forward its property changes so this page's Wi-Fi icon/command stay in sync.
+        _mvm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.WifiIcon))
+                OnPropertyChanged(nameof(WifiIcon));
+            else if (e.PropertyName == nameof(MainViewModel.WifiStatusMessage))
+                OnPropertyChanged(nameof(WifiStatusMessage));
+        };
+
         _sequencePlayerService.PlayerStateChanged += (_, state) =>
             MainThread.BeginInvokeOnMainThread(() => PlayerState = state);
         _sequencePlayerService.PositionChanged += (_, position) =>
             MainThread.BeginInvokeOnMainThread(() => CurrentPosition = position);
     }
+
+    public object WifiIcon => _mvm.WifiIcon;
+    public string WifiStatusMessage => _mvm.WifiStatusMessage;
+    public ICommand ToggleWifiCommand => _mvm.ToggleWifiCommand;
 
     [ObservableProperty]
     public partial MPHSequence? MphSequence { get; set; }

@@ -99,7 +99,21 @@ public partial class PlayerViewModel : ObservableObject
                 IsConnecting = isConnecting;
             });
         };
+
+        // Wi-Fi status/icon and provisioning are owned by MainViewModel (singleton); simply
+        // forward its property changes so this page's Wi-Fi icon/command stay in sync.
+        _mvm.PropertyChanged += (sender, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.WifiIcon))
+                OnPropertyChanged(nameof(WifiIcon));
+            else if (e.PropertyName == nameof(MainViewModel.WifiStatusMessage))
+                OnPropertyChanged(nameof(WifiStatusMessage));
+        };
     }
+
+    public object WifiIcon => _mvm.WifiIcon;
+    public string WifiStatusMessage => _mvm.WifiStatusMessage;
+    public ICommand ToggleWifiCommand => _mvm.ToggleWifiCommand;
 
     #region SequencePlayerService Event Handlers
 

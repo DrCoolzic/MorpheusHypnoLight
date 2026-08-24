@@ -179,7 +179,7 @@
         </Grid>
 
         <!-- Player -->
-        <Grid Grid.Row="3" Margin="10,0,10,0" ColumnDefinitions="auto,auto,*,auto,auto,auto,*,auto">
+        <Grid Grid.Row="3" Margin="10,0,10,0" ColumnDefinitions="auto,auto,*,auto,auto,auto,*,auto,auto">
             <!-- Delay button -->
             <ImageButton Grid.Column="0" WidthRequest="45" HeightRequest="48" Padding="5"
                          VerticalOptions="Center" HorizontalOptions="Start"
@@ -218,12 +218,21 @@
                     WidthRequest="45" HeightRequest="48"
                     Command="{Binding StopPlayerCommand}" Margin="5,5,5,5"/>
 
-            <!-- Bluetooth & Activity -->
+            <!-- Wi-Fi -->
             <ImageButton Grid.Column="7" Margin="0" WidthRequest="45" HeightRequest="48" Padding="3" VerticalOptions="Center"
+                         Source="{Binding WifiIcon}" HorizontalOptions="End"
+                         IsVisible="{Binding IsConnected}"
+                         Command="{Binding ToggleWifiCommand}"
+                         ToolTipProperties.Text="{Binding WifiStatusMessage}"
+                         BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF">
+            </ImageButton>
+
+            <!-- Bluetooth & Activity -->
+            <ImageButton Grid.Column="8" Margin="0" WidthRequest="45" HeightRequest="48" Padding="3" VerticalOptions="Center"
                          Source="{Binding DmIcon}" HorizontalOptions="End"
                          BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF">
             </ImageButton>
-            <ActivityIndicator Grid.Column="7" 
+            <ActivityIndicator Grid.Column="8" 
                                IsRunning="{Binding IsConnecting}"
                                HeightRequest="30" 
                                WidthRequest="30"

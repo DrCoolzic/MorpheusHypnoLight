@@ -157,7 +157,7 @@
             </Grid>
 
             <!-- Player controls -->
-            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10">
 
                 <!-- Audio Icon and Duration -->
                 <Image Grid.Column="0" WidthRequest="50" HeightRequest="35"
@@ -181,7 +181,13 @@
                 <Slider Grid.Column="8" VerticalOptions="Center" Minimum="0" Maximum="100" WidthRequest="100"
                         Value="{Binding BrightnessValue}" />
                 <Label Grid.Column="9" Text="{Binding BrightnessValue}"  VerticalOptions="Center" WidthRequest="30"/>
-                <ImageButton Grid.Column="10" Source="{Binding BleIcon}"
+                <ImageButton Grid.Column="10" Source="{Binding WifiIcon}"
+                             IsVisible="{Binding IsConnected}"
+                             Command="{Binding ToggleWifiCommand}"
+                             ToolTipProperties.Text="{Binding WifiStatusMessage}" HeightRequest="35" WidthRequest="35"
+                             HorizontalOptions="End"
+                             BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF" />
+                <ImageButton Grid.Column="11" Source="{Binding BleIcon}"
                              Command="{Binding ToggleBleCommand}"
                              ToolTipProperties.Text="Toggle BLE" HeightRequest="35" WidthRequest="35"
                              HorizontalOptions="End"
