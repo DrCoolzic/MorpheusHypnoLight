@@ -48,4 +48,19 @@ public interface IWifiCommandService
     /// <exception cref="InvalidOperationException">Thrown when not connected.</exception>
     /// <exception cref="TimeoutException">Thrown when no reply is received in time.</exception>
     Task<(byte Opcode, byte ResultCode)> SendCommandAsync(byte opcode, byte[] payload);
+
+    /// <summary>
+    /// Sends a single framed command and returns the full framed reply bytes.
+    /// </summary>
+    /// <param name="opcode">The command opcode.</param>
+    /// <param name="payload">The opcode-specific payload.</param>
+    /// <returns>The full bytes of the framed reply received from the device.</returns>
+    Task<byte[]> SendRawCommandAsync(byte opcode, byte[] payload);
+
+    /// <summary>
+    /// Sends a single framed command without waiting for a reply.
+    /// </summary>
+    /// <param name="opcode">The command opcode.</param>
+    /// <param name="payload">The opcode-specific payload.</param>
+    Task SendCommandNoReplyAsync(byte opcode, byte[] payload);
 }

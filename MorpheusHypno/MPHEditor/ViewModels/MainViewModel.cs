@@ -197,6 +197,11 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(FirmwareUpdateAvailable));
         OnPropertyChanged(nameof(FirmwareUpdateMessage));
         UpdateFirmwareButtonVisibility();
+
+        if (value)
+        {
+            _ = CheckFirmwareUpdateAsync();
+        }
     }
 
     partial void OnIsUpdatingFirmwareChanged(bool value)

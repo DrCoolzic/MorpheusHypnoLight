@@ -76,6 +76,13 @@ public class WifiCommandService : IWifiCommandService, IDisposable
     /// <inheritdoc />
     public async Task<(byte Opcode, byte ResultCode)> SendCommandAsync(byte opcode, byte[] payload)
     {
+        var response = await SendRawCommandAsync(opcode, payload);
+        return (response[0], response[1]);
+    }
+
+    /// <inheritdoc />
+    public async Task<byte[]> SendRawCommandAsync(byte opcode, byte[] payload)
+    {
         if (!IsConnected || _stream is null)
             throw new InvalidOperationException("Wi-Fi command connection is not established.");
 
@@ -102,7 +109,33 @@ public class WifiCommandService : IWifiCommandService, IDisposable
             if (response.Length < 2)
                 throw new InvalidOperationException($"Malformed Wi-Fi status reply ({response.Length} bytes).");
 
-            return (response[0], response[1]);
+            return response;
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
+        {
+            _logger.LogWarning(ex, "Wi-Fi command connection lost while sending opcode 0x{opcode:X2}", opcode);
+            await DisconnectAsync();
+            throw;
+        }
+        finally
+        {
+            _sendLock.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task SendCommandNoReplyAsync(byte opcode, byte[] payload)
+    {
+        if (!IsConnected || _stream is null)
+            throw new InvalidOperationException("Wi-Fi command connection is not established.");
+
+        await _sendLock.WaitAsync();
+        try
+        {
+            var message = new byte[1 + payload.Length];
+            message[0] = opcode;
+            Array.Copy(payload, 0, message, 1, payload.Length);
+            await WriteFrameAsync(_stream, message);
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {
