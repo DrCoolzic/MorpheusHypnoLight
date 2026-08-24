@@ -222,10 +222,17 @@ public partial class PlayerViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(FormattedCreatedAt))]
     public partial DateTime? CreatedAt { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMetadata))]
+    [NotifyPropertyChangedFor(nameof(FormattedLastUpdated))]
+    public partial DateTime? LastUpdated { get; set; }
+
     public string FormattedCreatedAt => CreatedAt?.ToString("yyyy-MM-dd") ?? "";
 
+    public string FormattedLastUpdated => LastUpdated?.ToString("yyyy-MM-dd") ?? "";
+
     // Show metadata line only if at least one field has a value
-    public bool HasMetadata => !string.IsNullOrWhiteSpace(Author) || !string.IsNullOrWhiteSpace(Version) || CreatedAt.HasValue;
+    public bool HasMetadata => !string.IsNullOrWhiteSpace(Author) || !string.IsNullOrWhiteSpace(Version) || CreatedAt.HasValue || LastUpdated.HasValue;
 
     [ObservableProperty]
     public partial double PlayerCurrentPosition { get; set; } = 0.0;
@@ -423,6 +430,7 @@ public partial class PlayerViewModel : ObservableObject
             Author = Sequence.Author;
             Version = Sequence.Version;
             CreatedAt = Sequence.CreatedAt;
+            LastUpdated = Sequence.LastUpdated;
 
             _logger.LogInformation("Setting sequence in OnMphSequenceChanged: {} ({}s)",
                 value.DisplayName, Sequence.DurationSeconds);

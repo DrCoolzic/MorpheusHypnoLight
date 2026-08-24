@@ -84,6 +84,7 @@ public partial class EditViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SequenceAuthor))]
     [NotifyPropertyChangedFor(nameof(SequenceVersion))]
     [NotifyPropertyChangedFor(nameof(SequenceCreatedAtFormatted))]
+    [NotifyPropertyChangedFor(nameof(SequenceLastUpdatedFormatted))]
     [NotifyPropertyChangedFor(nameof(SequenceDurationFormatted))]
     [NotifyPropertyChangedFor(nameof(NumberOfSteps))]
     [NotifyPropertyChangedFor(nameof(CurrentStep))]
@@ -136,6 +137,8 @@ public partial class EditViewModel : ObservableObject
     }
 
     public string SequenceCreatedAtFormatted => Sequence?.CreatedAt?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
+
+    public string SequenceLastUpdatedFormatted => Sequence?.LastUpdated?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
 
     public string SequenceDurationFormatted => TimeSpan.FromSeconds(Sequence?.DurationSeconds ?? 0).ToString(@"mm\:ss\.f");
 
@@ -320,6 +323,7 @@ public partial class EditViewModel : ObservableObject
             OnPropertyChanged(nameof(SequenceAuthor));
             OnPropertyChanged(nameof(SequenceVersion));
             OnPropertyChanged(nameof(SequenceCreatedAtFormatted));
+            OnPropertyChanged(nameof(SequenceLastUpdatedFormatted));
             OnPropertyChanged(nameof(CanSave));
 
             // Load audio info
@@ -441,10 +445,12 @@ public partial class EditViewModel : ObservableObject
             if (double.TryParse(Sequence.Version, out var version))
                 MphSequence.Metadata.Version = (float)version;
             MphSequence.Metadata.LastUpdated = DateTime.Now;
+            Sequence.LastUpdated = DateTime.Now;
 
             await _mes.SaveMPHSequencesAsync(MphSequence.DirPath, MphSequence);
             MphSequence.IsModified = false;
             OnPropertyChanged(nameof(SequenceName));
+            OnPropertyChanged(nameof(SequenceLastUpdatedFormatted));
             _logger.LogInformation("Sequence saved to {DirPath}", MphSequence.DirPath);
         }
         catch (Exception ex)

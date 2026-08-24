@@ -356,6 +356,9 @@ public class Sequence : JsonBase
     [JsonProperty("createdAt")]
     public DateTime? CreatedAt { get; set; }
 
+    [JsonProperty("lastUpdated")]
+    public DateTime? LastUpdated { get; set; }
+
     [JsonProperty("steps")]
     public List<Step> Steps { get; set; } = new List<Step>();
 

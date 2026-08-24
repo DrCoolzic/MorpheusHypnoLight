@@ -61,9 +61,9 @@
                 <Entry Grid.Column="5" Text="{Binding SequenceVersion, Mode=TwoWay}" 
                        VerticalOptions="Center" Background="Blue"/>
 
-                <Label Grid.Column="6" Text="Created" VerticalOptions="Center" Margin="10,0,0,0" />
+                <Label Grid.Column="6" Text="Updated" VerticalOptions="Center" Margin="10,0,0,0" />
                 <Border Grid.Column="7" StrokeShape="RoundRectangle 5" BackgroundColor="DarkBlue" HeightRequest="35">
-                    <Label Text="{Binding SequenceCreatedAtFormatted}" VerticalOptions="Center" 
+                    <Label Text="{Binding SequenceLastUpdatedFormatted}" VerticalOptions="Center" 
                        VerticalTextAlignment="Center" Margin="10,0"/>
                 </Border>
                 

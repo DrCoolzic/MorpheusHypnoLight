@@ -16,6 +16,7 @@ The JSON sequence format is the persistent interchange format used by Morpheus P
   "name": "Morpheus Demo",
   "author": "Author Name",
   "createdAt": "2026-07-23T18:30:00+02:00",
+  "lastUpdated": "2026-07-23T18:30:00+02:00",
   "steps": [
     {
       "duration": 5.0,
@@ -81,6 +82,7 @@ The JSON sequence format is the persistent interchange format used by Morpheus P
 | `name` | string | Yes | Non-empty sequence name displayed by Morpheus Player and Morpheus Editor. |
 | `author` | string | No | Sequence author name. |
 | `createdAt` | string | No | ISO 8601 creation timestamp including a timezone or UTC suffix when available. |
+| `lastUpdated` | string | No | ISO 8601 timestamp of the last modification, if the sequence has been saved since creation. |
 | `steps` | array | Yes | Ordered, non-empty array of sequence steps. |
 
 The root object does not contain a duration field. Total sequence duration is the sum of all step durations.
