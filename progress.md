@@ -504,12 +504,47 @@ fallback, per the design in `doc/communication_protocol.md` (App-Side Transport 
   for the raw TCP socket used by `WifiCommandService`.
 - Build validated for both `net10.0-windows10.0.19041.0` and `net10.0-android` (0 errors).
 
+### Session 2026-08-24 (later): real-device Android testing + UI fixes
+
+Tested end-to-end on real Android hardware (BLE + Wi-Fi transport). Windows test had already
+passed. Two issues found and fixed:
+
+1. **Wi-Fi icon showed "connected" even while actually falling back to BLE.** Root cause: the
+   icon was bound to `CurrentWifiState` (the *device's own* Wi-Fi status from
+   `WIFI_GET_STATUS`/notifications), not to whether the app's TCP transport was actually
+   active. E.g. phone Wi-Fi disabled -> device stays `Connected` to its AP, but the app's
+   `WifiCommandService.TryConnectAsync` times out and falls back to BLE - icon still showed
+   "on". Fix:
+   - `IBleService`/`BleService`: added `IsWifiTransportActive` property and
+     `WifiTransportActiveChanged` event, raised via a new `SetWifiTransportActive(bool)`
+     helper that replaced all direct `_useWifiTransport = ...` assignments.
+   - `MainViewModel`: `WifiIcon` now binds to `IsWifiTransportActive` instead of
+     `CurrentWifiState`; `WifiStatusMessage` distinguishes "Wi-Fi: ip:port" (actually used)
+     from "device connected but unreachable from this phone - using BLE".
+   - Confirmed working on device: log shows both
+     `WifiCommandService: Wi-Fi command connection established` and
+     `BleService: Wi-Fi command transport activated` when phone Wi-Fi is on.
+2. **After an explicit Wi-Fi disconnect (icon tap -> Disconnect), re-tapping the icon always
+   forced re-entering SSID/password, and canceling that prompt left Wi-Fi permanently off**
+   even after fully restarting the app. This matches documented firmware behavior
+   (`doc/communication_protocol.md`, Scenario E): `WIFI_DISCONNECT` (`0x32`) calls
+   `esp_wifi_disconnect()` but does **not** erase stored credentials, and auto-reconnect only
+   ever happens once, right after an ESP32 *boot* (`WIFI_EVENT_STA_START`) - restarting the
+   phone app doesn't reboot the device, so nothing re-triggers a connection attempt.
+   `ConnectWifiAsync` (opcode `0x31`, reuses stored credentials) was already implemented in
+   `BleService` but never surfaced in the UI. Fix: `MainViewModel.ToggleWifi` now shows an
+   action sheet ("Reconnect (saved network)" vs "Enter new network...") instead of jumping
+   straight to the SSID/password prompt when disconnected/failed.
+
+Both fixes build cleanly for `net10.0-windows10.0.19041.0`; Android build was interrupted
+locally by an unrelated `java.exe`/PATH environment issue (not a code regression - the C#
+compile step itself succeeded first).
+
 ### Not done yet (app side)
 
-- Not yet tested on real hardware (Wi-Fi provisioning UI + automatic TCP fallback).
-- No UI surfacing of which transport (BLE/Wi-Fi) is currently active for commands.
 - No automatic periodic retry of the Wi-Fi path after a TCP failure (Scenario D); a
   reconnect currently only re-attempts on the next unsolicited/queried Wi-Fi status change.
+- No TCP authentication/token (open point, see `doc/communication_protocol.md`).
 
 ### Build status
 

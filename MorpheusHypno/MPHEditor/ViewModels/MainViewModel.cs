@@ -387,7 +387,31 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        // Disconnected or Failed: prompt for (new) credentials.
+        // Disconnected or Failed: the device may still have valid stored credentials (a
+        // previous WIFI_DISCONNECT does not erase them) - offer to just reconnect with those
+        // (WIFI_CONNECT) before falling back to (re-)provisioning a new network.
+        const string reconnectOption = "Reconnect (saved network)";
+        const string newNetworkOption = "Enter new network...";
+        string choice = await Shell.Current.CurrentPage.DisplayActionSheetAsync(
+            "Wi-Fi", "Cancel", null, reconnectOption, newNetworkOption);
+
+        if (choice == reconnectOption)
+        {
+            try
+            {
+                await _bleService.ConnectWifiAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to reconnect Wi-Fi");
+                await Shell.Current.DisplayAlertAsync("Error", "Failed to reconnect Wi-Fi.", "OK");
+            }
+            return;
+        }
+
+        if (choice != newNetworkOption)
+            return;
+
         string? ssid = await Shell.Current.CurrentPage.DisplayPromptAsync(
             "Wi-Fi Setup", "Enter the Wi-Fi network name (SSID):", "Next", "Cancel");
         if (string.IsNullOrWhiteSpace(ssid))
