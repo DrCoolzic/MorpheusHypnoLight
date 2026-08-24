@@ -6,6 +6,7 @@
 #include "command_dispatch.h"
 
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "esp_err.h"
@@ -20,6 +21,16 @@
 #define MHL_FIRMWARE_VERSION_MINOR 1U
 #define MHL_FIRMWARE_VERSION_PATCH 0U
 #define MHL_FIRMWARE_VERSION_BUILD 0U
+
+const char *mhl_get_version_str(void) {
+  static char version[32];
+  (void)snprintf(version, sizeof(version), "%u.%u.%u.%u",
+                 (unsigned int)MHL_FIRMWARE_VERSION_MAJOR,
+                 (unsigned int)MHL_FIRMWARE_VERSION_MINOR,
+                 (unsigned int)MHL_FIRMWARE_VERSION_PATCH,
+                 (unsigned int)MHL_FIRMWARE_VERSION_BUILD);
+  return version;
+}
 
 /** @brief Buffer size for a complete compact sequence transfer. */
 #define MHL_TRANSFER_BUFFER_SIZE (14U + 112U * SEQUENCE_MAX_STEPS)

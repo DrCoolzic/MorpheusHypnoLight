@@ -46,3 +46,10 @@ typedef void (*command_dispatch_reply_fn_t)(void *reply_ctx,
 void command_dispatch_process(void *reply_ctx,
                               command_dispatch_reply_fn_t reply,
                               const uint8_t *data, uint16_t len);
+
+/**
+ * @brief Return the firmware version as a dotted-decimal string.
+ *
+ * @return Pointer to a static buffer holding "major.minor.patch.build".
+ */
+const char *mhl_get_version_str(void);

@@ -1,6 +1,6 @@
 idf_component_register(SRCS "main.c" "test.c" "test_sequence.c"
                        INCLUDE_DIRS "."
-                       REQUIRES esp_timer led_control oscillator modulator led_engine sequence console esp_driver_uart ble wifi_manager command_tcp ota_manager)
+                       REQUIRES esp_timer led_control oscillator modulator led_engine sequence console esp_driver_uart ble wifi_manager command_tcp ota_manager command_dispatch)
 
 # Auto-regenerate test_sequence.c/h from the JSON description before building.
 set(DEMO_JSON "${CMAKE_CURRENT_SOURCE_DIR}/../sequences/demo.json")

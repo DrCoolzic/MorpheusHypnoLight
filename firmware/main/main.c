@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include "ble.h"
+#include "command_dispatch.h"
 #include "command_tcp.h"
 #include "esp_console.h"
 #include "esp_err.h"
@@ -38,7 +39,6 @@
 #include "test.h"
 #include "test_sequence_compact_data.h"
 #include "wifi_manager.h"
-
 
 static const char *TAG = "sequence_demo";
 
@@ -199,6 +199,14 @@ static int cmd_sequence_size(int argc, char **argv) {
   return 0;
 }
 
+static int cmd_get_version(int argc, char **argv) {
+  (void)argc;
+  (void)argv;
+
+  printf("Morpheus HypnoLight firmware version: %s\n", mhl_get_version_str());
+  return 0;
+}
+
 static void register_sequence_commands(void) {
   const esp_console_cmd_t commands[] = {
       {
@@ -248,6 +256,12 @@ static void register_sequence_commands(void) {
           .help = "Show structure sizes and memory footprint",
           .hint = NULL,
           .func = &cmd_sequence_size,
+      },
+      {
+          .command = "version",
+          .help = "Print the firmware version",
+          .hint = NULL,
+          .func = &cmd_get_version,
       },
   };
 
