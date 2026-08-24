@@ -33,10 +33,12 @@
 #include "led_control.h"
 #include "led_engine.h"
 #include "oscillator.h"
+#include "ota_manager.h"
 #include "sequence.h"
 #include "test.h"
 #include "test_sequence_compact_data.h"
 #include "wifi_manager.h"
+
 
 static const char *TAG = "sequence_demo";
 
@@ -357,6 +359,8 @@ void app_main(void) {
 #endif
 
   ESP_LOGI(TAG, "Initializing Wi-Fi manager");
+  ESP_LOGI(TAG, "Initializing OTA manager");
+  ESP_ERROR_CHECK(ota_manager_init());
   ESP_ERROR_CHECK(wifi_manager_init(WIFI_COMMAND_PORT));
   ESP_ERROR_CHECK(command_tcp_init());
 

@@ -10,8 +10,16 @@
 
 #include "esp_err.h"
 #include "led_control.h"
+#include "ota_manager.h"
 #include "sequence.h"
 #include "wifi_manager.h"
+
+/** @brief Hard-coded firmware version reported by the 0x50 GET_VERSION command.
+ */
+#define MHL_FIRMWARE_VERSION_MAJOR 0U
+#define MHL_FIRMWARE_VERSION_MINOR 1U
+#define MHL_FIRMWARE_VERSION_PATCH 0U
+#define MHL_FIRMWARE_VERSION_BUILD 0U
 
 /** @brief Buffer size for a complete compact sequence transfer. */
 #define MHL_TRANSFER_BUFFER_SIZE (14U + 112U * SEQUENCE_MAX_STEPS)
@@ -77,6 +85,8 @@ void command_dispatch_process(void *reply_ctx,
   uint8_t result = 0x00U;
   uint8_t wifi_status_payload[8];
   bool send_wifi_status = false;
+  uint8_t version_payload[6];
+  bool send_version_status = false;
 
   switch (op) {
   case 0x01U: /* PLAY */
@@ -257,6 +267,64 @@ void command_dispatch_process(void *reply_ctx,
     break;
   }
 
+  case 0x40U: { /* OTA_START */
+    if (len < 5U) {
+      result = 0x02U;
+    } else {
+      const uint32_t total_size = read_u32_le(&data[1]);
+      const esp_err_t err = ota_manager_start(total_size);
+      if (err == ESP_OK) {
+        result = 0x00U;
+      } else if (err == ESP_ERR_INVALID_SIZE) {
+        result = 0x03U;
+      } else {
+        result = 0xFFU;
+      }
+    }
+    break;
+  }
+
+  case 0x41U: { /* OTA_CHUNK */
+    if (len < 5U) {
+      result = 0x02U;
+      break;
+    }
+    const uint32_t offset = read_u32_le(&data[1]);
+    const uint16_t payload_len = len - 5U;
+    const esp_err_t err = ota_manager_write(offset, &data[5], payload_len);
+    if (err == ESP_OK) {
+      result = 0x00U;
+    } else if (err == ESP_ERR_INVALID_ARG || err == ESP_ERR_INVALID_SIZE) {
+      result = 0x03U;
+    } else {
+      result = 0xFFU;
+    }
+    break;
+  }
+
+  case 0x42U: { /* OTA_COMMIT */
+    const esp_err_t err = ota_manager_commit();
+    if (err == ESP_OK) {
+      result = 0x00U;
+    } else if (err == ESP_ERR_INVALID_SIZE || err == ESP_ERR_INVALID_STATE) {
+      result = 0x04U;
+    } else {
+      result = 0xFFU;
+    }
+    break;
+  }
+
+  case 0x50U: { /* GET_VERSION */
+    version_payload[0] = 0x50U;
+    version_payload[1] = 0x00U;
+    version_payload[2] = MHL_FIRMWARE_VERSION_MAJOR;
+    version_payload[3] = MHL_FIRMWARE_VERSION_MINOR;
+    version_payload[4] = MHL_FIRMWARE_VERSION_PATCH;
+    version_payload[5] = MHL_FIRMWARE_VERSION_BUILD;
+    send_version_status = true;
+    break;
+  }
+
   default:
     result = 0x01U;
     break;
@@ -264,6 +332,8 @@ void command_dispatch_process(void *reply_ctx,
 
   if (send_wifi_status) {
     reply(reply_ctx, wifi_status_payload, sizeof(wifi_status_payload));
+  } else if (send_version_status) {
+    reply(reply_ctx, version_payload, sizeof(version_payload));
   } else {
     const uint8_t status[2] = {op, result};
     reply(reply_ctx, status, sizeof(status));
