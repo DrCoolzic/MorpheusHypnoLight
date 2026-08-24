@@ -21,6 +21,7 @@ public partial class MainViewModel : ObservableObject
     //private Sequence? _currentSequence;
     //private MPHSequence? _currentMphSequence;
     private bool _connectCommand = false;
+    private WifiStatus? _lastWifiStatus;
 
     public MainViewModel(
         ILogger<MainViewModel> logger,
@@ -52,7 +53,48 @@ public partial class MainViewModel : ObservableObject
 
         // Subscribe to connection changes
         _bleService.ConnectingChanged += (sender, isConnecting) => IsConnecting = isConnecting;
-        _bleService.ConnectedChanged += (sender, isConnected) => IsConnected = isConnected;
+        _bleService.ConnectedChanged += (sender, isConnected) =>
+        {
+            IsConnected = isConnected;
+            if (isConnected)
+            {
+                // BLE may have just (re)connected while the device already auto-reconnected
+                // to Wi-Fi in the background; query the current state instead of waiting for
+                // a notification that may never come. See doc/communication_protocol.md
+                // (Scenario B).
+                _ = RefreshWifiStatusAsync();
+            }
+            else
+            {
+                CurrentWifiState = WifiState.Disconnected;
+                WifiStatusMessage = "Wi-Fi: unknown (BLE disconnected)";
+            }
+        };
+
+        // Subscribe to Wi-Fi status changes (unsolicited state changes and GetWifiStatusAsync replies)
+        _bleService.WifiStatusChanged += (sender, status) =>
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                _lastWifiStatus = status;
+                CurrentWifiState = status.State;
+                WifiStatusMessage = BuildWifiStatusMessage(status);
+            });
+        };
+
+        // Subscribe to actual command transport switches (BLE <-> Wi-Fi); this can lag behind
+        // or differ from WifiStatusChanged, e.g. when the device is Wi-Fi connected but the
+        // phone itself cannot reach it over TCP.
+        IsWifiTransportActive = _bleService.IsWifiTransportActive;
+        _bleService.WifiTransportActiveChanged += (sender, active) =>
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                IsWifiTransportActive = active;
+                if (_lastWifiStatus is { } status)
+                    WifiStatusMessage = BuildWifiStatusMessage(status);
+            });
+        };
 
 
 
@@ -84,6 +126,37 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string BleStatusMessage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WifiIcon))]
+    public partial WifiState CurrentWifiState { get; set; } = WifiState.Disconnected;
+
+    /// <summary>
+    /// Whether commands are actually being routed over Wi-Fi right now. This can be false
+    /// even when <see cref="CurrentWifiState"/> is <see cref="WifiState.Connected"/> (device
+    /// connected to its Wi-Fi network, but the phone/app cannot reach it over TCP, e.g. the
+    /// phone's own Wi-Fi is off), in which case commands transparently fall back to BLE.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WifiIcon))]
+    public partial bool IsWifiTransportActive { get; set; }
+
+    public object WifiIcon => IsWifiTransportActive ? "wifi_on.png" : "wifi_off.png";
+
+    [ObservableProperty]
+    public partial string WifiStatusMessage { get; set; } = "Wi-Fi: unknown";
+
+    /// <summary>
+    /// Simple text glyph used in place of a dedicated Wi-Fi icon asset.
+    /// </summary>
+    //public string WifiIcon => CurrentWifiState switch
+    //{
+    //    WifiState.Connected => "\U0001F7E2 Wi-Fi",
+    //    WifiState.Connecting => "\U0001F7E1 Wi-Fi",
+    //    WifiState.Failed => "\U0001F534 Wi-Fi",
+    //    _ => "\u26AA Wi-Fi",
+    //};
+
 
     [ObservableProperty]
     public partial bool IsEditorMode { get; set; }
@@ -237,6 +310,102 @@ public partial class MainViewModel : ObservableObject
         {
             await _bleService.ForceDisconnectAsync();
             _connectCommand = true;
+        }
+    }
+
+    /// <summary>
+    /// Queries the device's current Wi-Fi status over BLE. Used right after BLE connects, so
+    /// the UI reflects a Wi-Fi connection that may have already been established in the
+    /// background (e.g. auto-reconnect at boot), instead of waiting for a notification that
+    /// may never come. See <c>doc/communication_protocol.md</c> (Scenario B).
+    /// </summary>
+    private async Task RefreshWifiStatusAsync()
+    {
+        try
+        {
+            var status = await _bleService.GetWifiStatusAsync();
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                _lastWifiStatus = status;
+                CurrentWifiState = status.State;
+                WifiStatusMessage = BuildWifiStatusMessage(status);
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to query initial Wi-Fi status");
+        }
+    }
+
+    /// <summary>
+    /// Builds a human-readable Wi-Fi status message, combining the device-reported Wi-Fi
+    /// state with whether the app is actually routing commands over Wi-Fi right now.
+    /// </summary>
+    /// <param name="status">The last known device-reported Wi-Fi status.</param>
+    private string BuildWifiStatusMessage(WifiStatus status)
+    {
+        return status.State switch
+        {
+            WifiState.Connected when IsWifiTransportActive => $"Wi-Fi: {status.Ip}:{status.Port}",
+            WifiState.Connected => $"Wi-Fi: device connected ({status.Ip}), but unreachable from this phone - using BLE",
+            WifiState.Connecting => "Wi-Fi: connecting...",
+            WifiState.Failed => "Wi-Fi: connection failed",
+            _ => "Wi-Fi: disconnected",
+        };
+    }
+
+    /// <summary>
+    /// Prompts the user for Wi-Fi credentials and provisions the device (when not connected),
+    /// or disconnects Wi-Fi (when connected/failed), matching Scenarios A, E and F in
+    /// <c>doc/communication_protocol.md</c>.
+    /// </summary>
+    [RelayCommand]
+    private async Task ToggleWifi()
+    {
+        if (!IsConnected)
+        {
+            await Shell.Current.DisplayAlertAsync("Wi-Fi", "Connect to the device over BLE first.", "OK");
+            return;
+        }
+
+        if (CurrentWifiState is WifiState.Connected or WifiState.Connecting)
+        {
+            bool confirmed = await Shell.Current.DisplayAlertAsync(
+                "Disconnect Wi-Fi", "Disconnect the device from Wi-Fi and use BLE only?", "Disconnect", "Cancel");
+            if (!confirmed)
+                return;
+
+            try
+            {
+                await _bleService.DisconnectWifiAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to disconnect Wi-Fi");
+                await Shell.Current.DisplayAlertAsync("Error", "Failed to disconnect Wi-Fi.", "OK");
+            }
+            return;
+        }
+
+        // Disconnected or Failed: prompt for (new) credentials.
+        string? ssid = await Shell.Current.CurrentPage.DisplayPromptAsync(
+            "Wi-Fi Setup", "Enter the Wi-Fi network name (SSID):", "Next", "Cancel");
+        if (string.IsNullOrWhiteSpace(ssid))
+            return;
+
+        string? password = await Shell.Current.CurrentPage.DisplayPromptAsync(
+            "Wi-Fi Setup", $"Enter the password for '{ssid}':", "Connect", "Cancel");
+        if (password is null)
+            return;
+
+        try
+        {
+            await _bleService.SetWifiCredentialsAsync(ssid.Trim(), password);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send Wi-Fi credentials");
+            await Shell.Current.DisplayAlertAsync("Error", "Failed to send Wi-Fi credentials to the device.", "OK");
         }
     }
 

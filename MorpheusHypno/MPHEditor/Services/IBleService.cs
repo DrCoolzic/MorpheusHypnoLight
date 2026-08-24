@@ -64,6 +64,29 @@ public interface IBleService
     event EventHandler<(byte Opcode, byte ResultCode)> CommandStatusReceived;
 
     /// <summary>
+    /// Raised whenever a Wi-Fi status notification (opcode <c>0x33</c> payload) is received
+    /// from the device, either unsolicited (state change) or as the direct reply to
+    /// <see cref="GetWifiStatusAsync"/>. Always delivered over BLE, regardless of the
+    /// transport currently used for other commands. See <c>doc/communication_protocol.md</c>.
+    /// </summary>
+    event EventHandler<WifiStatus> WifiStatusChanged;
+
+    /// <summary>
+    /// Raised whenever the actually active command transport switches between BLE and Wi-Fi
+    /// (<see langword="true"/> when Wi-Fi is active). This can differ from the device-reported
+    /// Wi-Fi connection state: the device may be connected to Wi-Fi while the app still uses
+    /// BLE (e.g. the phone itself has no Wi-Fi access to reach the device's IP), in which case
+    /// this stays/returns to <see langword="false"/>.
+    /// </summary>
+    event EventHandler<bool> WifiTransportActiveChanged;
+
+    /// <summary>
+    /// Gets a value indicating whether commands are currently routed over the Wi-Fi TCP
+    /// transport instead of BLE. See <see cref="WifiTransportActiveChanged"/>.
+    /// </summary>
+    bool IsWifiTransportActive { get; }
+
+    /// <summary>
     /// Checks whether Bluetooth is enabled and all required permissions are granted.
     /// </summary>
     /// <returns>True if Bluetooth can be used, false otherwise.</returns>
@@ -151,4 +174,37 @@ public interface IBleService
     /// </summary>
     /// <param name="buffer">The bytes to send.</param>
     void WriteBuffer(byte[] buffer);
+
+    /// <summary>
+    /// Sends the <c>WIFI_SET_CREDENTIALS</c> command (opcode <c>0x30</c>) over BLE to store new
+    /// Wi-Fi credentials on the device and trigger a connection attempt.
+    /// </summary>
+    /// <param name="ssid">The Wi-Fi network SSID.</param>
+    /// <param name="password">The Wi-Fi network password.</param>
+    /// <remarks>
+    /// This only confirms the credentials were accepted; the actual connection outcome is
+    /// reported asynchronously via <see cref="WifiStatusChanged"/>. Always sent over BLE,
+    /// even if a Wi-Fi command transport is currently active. See
+    /// <c>doc/communication_protocol.md</c>.
+    /// </remarks>
+    Task SetWifiCredentialsAsync(string ssid, string password);
+
+    /// <summary>
+    /// Sends the <c>WIFI_CONNECT</c> command (opcode <c>0x31</c>) over BLE to (re)attempt a
+    /// connection using the credentials already stored on the device.
+    /// </summary>
+    Task ConnectWifiAsync();
+
+    /// <summary>
+    /// Sends the <c>WIFI_DISCONNECT</c> command (opcode <c>0x32</c>) over BLE to force the
+    /// device back to BLE-only operation.
+    /// </summary>
+    Task DisconnectWifiAsync();
+
+    /// <summary>
+    /// Sends the <c>WIFI_GET_STATUS</c> command (opcode <c>0x33</c>) over BLE and awaits the
+    /// resulting 8-byte Wi-Fi status reply.
+    /// </summary>
+    /// <returns>The current Wi-Fi status reported by the device.</returns>
+    Task<WifiStatus> GetWifiStatusAsync();
 }

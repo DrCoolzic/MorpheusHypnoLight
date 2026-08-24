@@ -466,17 +466,50 @@ one-liner (TCP). Steps and results documented in `doc/test_nrf_connect.md`:
 - No automated/scripted test suite for the Wi-Fi transport (only manual nRF Connect +
   one-off Python test so far).
 - No TCP authentication/token (open point, noted as a pre-shipping concern in
-  `doc/wifi_protocol.md`).
+  `doc/communication_protocol.md`).
 - No custom Wi-Fi reconnect backoff policy (relies on ESP-IDF's built-in driver
   behavior).
 - NVS/partition table flash-size mismatch noticed in boot logs (chip has 16 MB flash,
   binary image header declares 2 MB) - not investigated, not blocking current tests.
 
-### Next step (not started)
+### Session 2026-08-24: MPHEditor (app) side Wi-Fi transport (step 4)
 
-- Step 4: MPHEditor (app) side Wi-Fi transport - implement a TCP counterpart to the
-  existing BLE command channel, with transport selection/fallback logic (use Wi-Fi once
-  connected/known IP, fall back to BLE otherwise).
+Goal: TCP counterpart to the BLE command channel, with automatic transport selection and
+fallback, per the design in `doc/communication_protocol.md` (App-Side Transport Selection).
+
+- `MorpheusHypno/MPHEditor/Services/WifiStatus.cs`: `WifiState` enum and `WifiStatus` record
+  (state, IPv4, port), decoded from the 8-byte Wi-Fi status payload.
+- `MorpheusHypno/MPHEditor/Services/IWifiCommandService.cs` /
+  `WifiCommandService.cs`: TCP counterpart of the BLE command channel. Single persistent
+  `TcpClient` connection, 2-byte little-endian length-prefixed framing (both directions),
+  serialized request/response via a semaphore (`SendCommandAsync`), `TryConnectAsync` with a
+  connect timeout, `WifiTransferChunkSize` = 2048 bytes for chunked transfers. Does not
+  implement Wi-Fi provisioning opcodes (`0x30`-`0x33`) - those always stay on BLE by design.
+- `IBleService`/`BleService`: added `WifiStatusChanged` event and
+  `SetWifiCredentialsAsync`/`ConnectWifiAsync`/`DisconnectWifiAsync`/`GetWifiStatusAsync`
+  (opcodes `0x30`-`0x33`), always routed over BLE via a dedicated
+  `SendBleCommandAndAwaitStatusAsync` (renamed from the original BLE-only method).
+  `OnStatusCharacteristicUpdated` now distinguishes the 8-byte Wi-Fi status payload from the
+  regular 2-byte command status. On a `Connected` Wi-Fi status, `BleService` automatically
+  tries `WifiCommandService.TryConnectAsync` (2 s timeout); on success, `_useWifiTransport`
+  is set and all subsequent commands (`PlayAsync`, `SendChunkedTransferAsync`, etc.) route
+  through the new `SendRawCommandAsync`/`SendCommandAndAwaitStatusAsync` wrappers, which fall
+  back to BLE transparently on any Wi-Fi send failure.
+- `MainViewModel`/`MainPage.xaml`: added a Wi-Fi status indicator (text glyph, no new image
+  asset) next to the BLE icon. Tapping it prompts for SSID/password when disconnected/failed,
+  or confirms disconnection when connected. On BLE (re)connect, `GetWifiStatusAsync` is
+  called immediately to reflect a Wi-Fi connection that may have already been (re)established
+  in the background (Scenario B), instead of waiting for a notification that may never come.
+- `Platforms/Android/AndroidManifest.xml`: added the missing `INTERNET` permission, required
+  for the raw TCP socket used by `WifiCommandService`.
+- Build validated for both `net10.0-windows10.0.19041.0` and `net10.0-android` (0 errors).
+
+### Not done yet (app side)
+
+- Not yet tested on real hardware (Wi-Fi provisioning UI + automatic TCP fallback).
+- No UI surfacing of which transport (BLE/Wi-Fi) is currently active for commands.
+- No automatic periodic retry of the Wi-Fi path after a TCP failure (Scenario D); a
+  reconnect currently only re-attempts on the next unsolicited/queried Wi-Fi status change.
 
 ### Build status
 

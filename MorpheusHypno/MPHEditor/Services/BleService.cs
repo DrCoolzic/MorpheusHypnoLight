@@ -19,6 +19,7 @@ public class BleService : IBleService
     private IBluetoothLE? _bluetoothManager;
     private IAdapter? _adapter;
     private readonly ILogger<BleService> _logger;
+    private readonly IWifiCommandService _wifiCommandService;
     private readonly IDispatcherTimer? _connectionCheckTimer;
     private readonly IDispatcherTimer? _autoConnectTimer;
     private const int CONNECTION_CHECK_INTERVAL = 5000; // Check every 5 seconds
@@ -35,6 +36,33 @@ public class BleService : IBleService
     private const int REQUESTED_BLE_MTU = 512;
     private int _bleTransferChunkSize = DEFAULT_BLE_TRANSFER_CHUNK_SIZE;
     private const int COMMAND_STATUS_TIMEOUT_MS = 5000;
+    private const int WIFI_CONNECT_TIMEOUT_MS = 2000;
+    /// <summary>
+    /// Whether commands should currently be routed over the Wi-Fi TCP transport instead of
+    /// BLE. Set once <see cref="_wifiCommandService"/> has a live connection, per the
+    /// transport selection design in <c>doc/communication_protocol.md</c>. Wi-Fi provisioning
+    /// opcodes (<c>0x30</c>-<c>0x33</c>) always bypass this and go over BLE regardless.
+    /// </summary>
+    private volatile bool _useWifiTransport = false;
+    private WifiStatus? _lastWifiStatus;
+
+    /// <inheritdoc />
+    public bool IsWifiTransportActive => _useWifiTransport;
+
+    /// <inheritdoc />
+    public event EventHandler<bool>? WifiTransportActiveChanged;
+
+    /// <summary>
+    /// Updates <see cref="_useWifiTransport"/> and raises <see cref="WifiTransportActiveChanged"/>
+    /// only when the active transport actually changes.
+    /// </summary>
+    private void SetWifiTransportActive(bool active)
+    {
+        if (_useWifiTransport == active)
+            return;
+        _useWifiTransport = active;
+        WifiTransportActiveChanged?.Invoke(this, active);
+    }
 
     #region properties
     private bool _isConnected = false;
@@ -72,6 +100,11 @@ public class BleService : IBleService
     /// Raised when a status notification (echoed opcode + result code) is received from the device.
     /// </summary>
     public event EventHandler<(byte Opcode, byte ResultCode)>? CommandStatusReceived;
+
+    /// <summary>
+    /// Raised whenever a Wi-Fi status notification is received from the device over BLE.
+    /// </summary>
+    public event EventHandler<WifiStatus>? WifiStatusChanged;
 
 
     private bool _isConnecting = false;
@@ -123,9 +156,11 @@ public class BleService : IBleService
     /// Sets up BLE adapter, scanner configuration, and connection monitoring.
     /// </summary>
     /// <param name="logger">Logger for diagnostic information</param>
-    public BleService(ILogger<BleService> logger)
+    /// <param name="wifiCommandService">The Wi-Fi TCP command transport used once the device is connected to Wi-Fi.</param>
+    public BleService(ILogger<BleService> logger, IWifiCommandService wifiCommandService)
     {
         _logger = logger;
+        _wifiCommandService = wifiCommandService;
 
         // Initialize timers first (safe operations)
         _connectionCheckTimer = Application.Current?.Dispatcher.CreateTimer();
@@ -681,10 +716,45 @@ public class BleService : IBleService
             return;
         }
 
+        // The firmware always replies with an 8-byte payload for Wi-Fi status (opcode 0x33),
+        // and a 2-byte payload (echoed opcode + result) for every other command.
+        if (data.Length >= 8)
+        {
+            var status = WifiStatus.FromPayload(data);
+            _logger.LogInformation("Wi-Fi status notification: state={state} ip={ip} port={port}", status.State, status.Ip, status.Port);
+            _lastWifiStatus = status;
+            WifiStatusChanged?.Invoke(this, status);
+            _ = HandleWifiStatusChangedAsync(status);
+            return;
+        }
+
         byte opcode = data[0];
         byte resultCode = data[1];
         _logger.LogInformation("Status notification: opcode=0x{opcode:X2} result=0x{resultCode:X2}", opcode, resultCode);
         CommandStatusReceived?.Invoke(this, (opcode, resultCode));
+    }
+
+    /// <summary>
+    /// Reacts to a Wi-Fi state change by attempting to activate (or tearing down) the Wi-Fi
+    /// command transport, per the transport selection design in
+    /// <c>doc/communication_protocol.md</c>.
+    /// </summary>
+    /// <param name="status">The newly received Wi-Fi status.</param>
+    private async Task HandleWifiStatusChangedAsync(WifiStatus status)
+    {
+        if (status.State == WifiState.Connected && status.Ip != null)
+        {
+            bool connected = await _wifiCommandService.TryConnectAsync(status.Ip, status.Port, WIFI_CONNECT_TIMEOUT_MS);
+            SetWifiTransportActive(connected);
+            _logger.LogInformation(
+                connected ? "Wi-Fi command transport activated ({ip}:{port})" : "Wi-Fi command transport unavailable, staying on BLE",
+                status.Ip, status.Port);
+        }
+        else
+        {
+            SetWifiTransportActive(false);
+            await _wifiCommandService.DisconnectAsync();
+        }
     }
 
     /// <summary>
@@ -725,7 +795,7 @@ public class BleService : IBleService
             return;
 
         _logger.LogInformation("Sending PLAY command");
-        await WriteBufferAsync(MHLCommandChannel, [0x01]);
+        await SendRawCommandAsync([0x01]);
     }
 
     /// <summary>
@@ -746,7 +816,7 @@ public class BleService : IBleService
         var command = new byte[5];
         command[0] = 0x04;
         Array.Copy(positionBytes, 0, command, 1, 4);
-        await WriteBufferAsync(MHLCommandChannel, command);
+        await SendRawCommandAsync(command);
     }
 
     /// <summary>
@@ -816,10 +886,14 @@ public class BleService : IBleService
     {
         await SendCommandAndAwaitStatusAsync(startOpcode, startPayload);
 
+        int chunkSize = (_useWifiTransport && _wifiCommandService.IsConnected)
+            ? WifiCommandService.WifiTransferChunkSize
+            : _bleTransferChunkSize;
+
         int offset = 0;
         while (offset < data.Length)
         {
-            int length = Math.Min(_bleTransferChunkSize, data.Length - offset);
+            int length = Math.Min(chunkSize, data.Length - offset);
             var offsetBytes = ToLittleEndian(BitConverter.GetBytes((ushort)offset));
 
             var chunkPayload = new byte[2 + length];
@@ -834,15 +908,55 @@ public class BleService : IBleService
     }
 
     /// <summary>
+    /// Sends a command over the currently active transport (Wi-Fi if available, BLE
+    /// otherwise) and awaits the matching status reply, transparently falling back to BLE if
+    /// the Wi-Fi transport fails. Used only for the chunked sequence/step transfer, which is
+    /// eligible for Wi-Fi routing (unlike Wi-Fi provisioning commands, which always use
+    /// <see cref="SendBleCommandAndAwaitStatusAsync"/> directly).
+    /// </summary>
+    /// <param name="opcode">The command opcode.</param>
+    /// <param name="payload">The opcode-specific payload.</param>
+    /// <returns>The result code reported by the device.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the device reports a non-zero result code.</exception>
+    /// <exception cref="TimeoutException">Thrown when no status reply is received in time.</exception>
+    private async Task<byte> SendCommandAndAwaitStatusAsync(byte opcode, byte[] payload)
+    {
+        if (_useWifiTransport && _wifiCommandService.IsConnected)
+        {
+            try
+            {
+                var (replyOpcode, result) = await _wifiCommandService.SendCommandAsync(opcode, payload);
+                CommandStatusReceived?.Invoke(this, (replyOpcode, result));
+                if (result != 0x00)
+                    throw new InvalidOperationException($"Command 0x{opcode:X2} failed with result 0x{result:X2}.");
+                return result;
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Wi-Fi command send failed for opcode 0x{opcode:X2}, falling back to BLE", opcode);
+                SetWifiTransportActive(false);
+                await _wifiCommandService.DisconnectAsync();
+            }
+        }
+
+        return await SendBleCommandAndAwaitStatusAsync(opcode, payload);
+    }
+
+    /// <summary>
     /// Writes a command to the command characteristic and awaits the matching status
-    /// notification (echoed opcode) on the status characteristic.
+    /// notification (echoed opcode) on the status characteristic. Always uses BLE,
+    /// regardless of the currently active command transport.
     /// </summary>
     /// <param name="opcode">The command opcode.</param>
     /// <param name="payload">The opcode-specific payload.</param>
     /// <returns>The result code reported by the device.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the device reports a non-zero result code.</exception>
     /// <exception cref="TimeoutException">Thrown when no status notification is received in time.</exception>
-    private async Task<byte> SendCommandAndAwaitStatusAsync(byte opcode, byte[] payload)
+    private async Task<byte> SendBleCommandAndAwaitStatusAsync(byte opcode, byte[] payload)
     {
         if (MHLCommandChannel is null)
             throw new InvalidOperationException("Command characteristic is not available.");
@@ -898,7 +1012,7 @@ public class BleService : IBleService
             return;
 
         _logger.LogInformation("Sending STOP command");
-        await WriteBufferAsync(MHLCommandChannel, [0x03]);
+        await SendRawCommandAsync([0x03]);
     }
 
     /// <summary>
@@ -910,7 +1024,7 @@ public class BleService : IBleService
             return;
 
         _logger.LogInformation("Sending PAUSE command");
-        await WriteBufferAsync(MHLCommandChannel, [0x02]);
+        await SendRawCommandAsync([0x02]);
     }
 
     /// <summary>
@@ -928,7 +1042,7 @@ public class BleService : IBleService
         var brightnessCommand = new byte[] { 0x05, (byte)value };  // BRIGHTNESS opcode
         try
         {
-            await WriteBufferAsync(MHLCommandChannel, brightnessCommand);
+            await SendRawCommandAsync(brightnessCommand);
             _logger.LogInformation("Brightness command sent successfully");
         }
         catch (Exception ex)
@@ -953,7 +1067,37 @@ public class BleService : IBleService
 
         _logger.LogInformation("Sending SET_MODE command: {mode}", mode);
         var command = new byte[] { 0x06, (byte)mode };
-        await WriteBufferAsync(MHLCommandChannel, command);
+        await SendRawCommandAsync(command);
+    }
+
+    /// <summary>
+    /// Sends a simple (non-chunked) command over the currently active transport, without
+    /// throwing on a non-zero result code (the result is still surfaced via
+    /// <see cref="CommandStatusReceived"/> for UI feedback, matching the existing BLE-only
+    /// behavior of <c>PlayAsync</c>, <c>PauseAsync</c>, etc.). Falls back to BLE if the Wi-Fi
+    /// transport write fails.
+    /// </summary>
+    /// <param name="command">The full command bytes (opcode + payload).</param>
+    private async Task SendRawCommandAsync(byte[] command)
+    {
+        if (_useWifiTransport && _wifiCommandService.IsConnected)
+        {
+            try
+            {
+                var (replyOpcode, result) = await _wifiCommandService.SendCommandAsync(command[0], command[1..]);
+                CommandStatusReceived?.Invoke(this, (replyOpcode, result));
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Wi-Fi command send failed for opcode 0x{opcode:X2}, falling back to BLE", command[0]);
+                SetWifiTransportActive(false);
+                await _wifiCommandService.DisconnectAsync();
+            }
+        }
+
+        if (MHLCommandChannel != null)
+            await WriteBufferAsync(MHLCommandChannel, command);
     }
 
     /// <summary>
@@ -982,6 +1126,84 @@ public class BleService : IBleService
     public void WriteBuffer(byte[] data)
     {
         MHLCommandChannel?.WriteAsync(data);
+    }
+
+    /// <summary>
+    /// Sends the <c>WIFI_SET_CREDENTIALS</c> command (opcode <c>0x30</c>). Always sent over
+    /// BLE, regardless of the currently active command transport (see
+    /// <see cref="_useWifiTransport"/>), since this reconfigures Wi-Fi itself.
+    /// </summary>
+    public async Task SetWifiCredentialsAsync(string ssid, string password)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(ssid);
+        ArgumentNullException.ThrowIfNull(password);
+
+        var ssidBytes = System.Text.Encoding.UTF8.GetBytes(ssid);
+        var passwordBytes = System.Text.Encoding.UTF8.GetBytes(password);
+        if (ssidBytes.Length > byte.MaxValue || passwordBytes.Length > byte.MaxValue)
+            throw new ArgumentException("SSID and password must each be at most 255 bytes.");
+
+        var payload = new byte[2 + ssidBytes.Length + passwordBytes.Length];
+        payload[0] = (byte)ssidBytes.Length;
+        Array.Copy(ssidBytes, 0, payload, 1, ssidBytes.Length);
+        payload[1 + ssidBytes.Length] = (byte)passwordBytes.Length;
+        Array.Copy(passwordBytes, 0, payload, 2 + ssidBytes.Length, passwordBytes.Length);
+
+        _logger.LogInformation("Sending WIFI_SET_CREDENTIALS for SSID '{ssid}'", ssid);
+        await SendCommandAndAwaitStatusAsync(0x30, payload);
+    }
+
+    /// <summary>
+    /// Sends the <c>WIFI_CONNECT</c> command (opcode <c>0x31</c>) over BLE.
+    /// </summary>
+    public async Task ConnectWifiAsync()
+    {
+        _logger.LogInformation("Sending WIFI_CONNECT");
+        await SendCommandAndAwaitStatusAsync(0x31, []);
+    }
+
+    /// <summary>
+    /// Sends the <c>WIFI_DISCONNECT</c> command (opcode <c>0x32</c>) over BLE and immediately
+    /// tears down the local Wi-Fi command transport, without waiting for the resulting state
+    /// change notification.
+    /// </summary>
+    public async Task DisconnectWifiAsync()
+    {
+        _logger.LogInformation("Sending WIFI_DISCONNECT");
+        SetWifiTransportActive(false);
+        await _wifiCommandService.DisconnectAsync();
+        await SendCommandAndAwaitStatusAsync(0x32, []);
+    }
+
+    /// <summary>
+    /// Sends the <c>WIFI_GET_STATUS</c> command (opcode <c>0x33</c>) over BLE and awaits the
+    /// resulting 8-byte Wi-Fi status reply (delivered via <see cref="WifiStatusChanged"/>,
+    /// not <see cref="CommandStatusReceived"/>).
+    /// </summary>
+    public async Task<WifiStatus> GetWifiStatusAsync()
+    {
+        if (!IsConnected || MHLCommandChannel is null)
+            throw new InvalidOperationException("BLE is not connected.");
+
+        var tcs = new TaskCompletionSource<WifiStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnWifiStatus(object? sender, WifiStatus status) => tcs.TrySetResult(status);
+
+        WifiStatusChanged += OnWifiStatus;
+        try
+        {
+            _logger.LogInformation("Sending WIFI_GET_STATUS");
+            await WriteBufferAsync(MHLCommandChannel, [0x33]);
+
+            var completed = await Task.WhenAny(tcs.Task, Task.Delay(COMMAND_STATUS_TIMEOUT_MS));
+            if (completed != tcs.Task)
+                throw new TimeoutException("No Wi-Fi status reply received for WIFI_GET_STATUS.");
+
+            return await tcs.Task;
+        }
+        finally
+        {
+            WifiStatusChanged -= OnWifiStatus;
+        }
     }
 
 
