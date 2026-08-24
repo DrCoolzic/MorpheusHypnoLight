@@ -1,6 +1,6 @@
 # MorpheusHypno - Progress Notes
 
-Last updated: 2026-08-23
+Last updated: 2026-08-24
 
 ## Session summary (Editor/Player mode + MainPage UI)
 
@@ -550,3 +550,33 @@ compile step itself succeeded first).
 
 Firmware builds successfully (`idf.py build`) and has been validated on real ESP32-S3
 hardware for BLE provisioning, Wi-Fi connection, and the TCP command server.
+
+### Session 2026-08-24 (continued): OTA firmware updates end-to-end
+
+Goal: implement and validate over-the-air (OTA) firmware updates from the MPHEditor app via the Wi-Fi command transport.
+
+Completed
+
+1. **Firmware OTA support:**
+   - New `firmware/components/ota_manager/` component with `ota_manager_start`, `ota_manager_write`, `ota_manager_commit` using ESP-IDF `esp_ota_*` APIs.
+   - `firmware/partitions.csv` updated to include `ota_0`, `ota_1`, and `otadata` partitions for a 16 MiB flash.
+   - `firmware/sdkconfig.defaults` configured for 16 MB flash and the custom partition table.
+   - `command_dispatch.c` added opcodes `0x40`-`0x42` (`OTA_START`, `OTA_CHUNK`, `OTA_COMMIT`) and `0x50` (`GET_VERSION`).
+   - `main.c` initializes the OTA manager and added a console `version` command.
+
+2. **App-side OTA service and UI:**
+   - `MPHEditor/Services/IFirmwareUpdateService.cs` / `FirmwareUpdateService.cs`: scan firmware packages, read device version, and send OTA commands with SHA-256 verification and progress reporting.
+   - `IWifiCommandService` / `WifiCommandService`: added `SendRawCommandAsync` and `SendCommandNoReplyAsync` for `GET_VERSION` and `OTA_COMMIT` (no reply because the device restarts).
+   - `MainViewModel` / `MainPage.xaml`: OTA update button with progress bar, auto-check on Wi-Fi transport active.
+   - Firmware package discovery simplified: drop `manifest.json`, derive version from `firmware_<version>.bin` filename, compute SHA-256 at scan. Only one `.bin` is allowed at a time.
+
+3. **End-to-end validation:**
+   - `GET_VERSION` read correctly from the device over Wi-Fi (`0.1.0.0`).
+   - OTA transfer completed: `OTA_START` -> `OTA_CHUNK` -> `OTA_COMMIT`, device restarted, and booted the new image from `ota_0`.
+   - Verified that an older `.bin` version (`0.0.1.0`) does not trigger the update button.
+   - Added documentation in `doc/communication_protocol.md` and `doc/MHLSpecification.md`.
+
+### Build status
+
+.NET solution builds successfully for both `net10.0-windows10.0.19041.0` and `net10.0-android`.
+Firmware builds and has been flashed; OTA update is validated on real ESP32-S3 hardware.

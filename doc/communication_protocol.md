@@ -23,7 +23,7 @@ the same system split across two files with some duplication. It covers, in orde
    for the (not yet implemented) MPHEditor logic that picks BLE vs Wi-Fi.
 6. [Security Considerations](#security-considerations) and [Open Points](#open-points).
 
-**Non-goals:** iOS support (Bonjour/mDNS entitlements), OTA firmware updates, and
+**Non-goals:** iOS support (Bonjour/mDNS entitlements) and
 cloud/remote control outside the local network are out of scope.
 
 ## Architecture
@@ -96,6 +96,10 @@ opcode and is followed by the opcode-specific payload.
 | `0x31` | `WIFI_CONNECT` | none | (Re)attempt to connect using the stored Wi-Fi credentials, e.g. after a reboot or network change. Fails with result `0x02` if no credentials are stored. |
 | `0x32` | `WIFI_DISCONNECT` | none | Disconnect from Wi-Fi and stop the TCP command server, forcing BLE-only operation. |
 | `0x33` | `WIFI_GET_STATUS` | none | Request an immediate 8-byte Wi-Fi status reply instead of waiting for a state-change notification. |
+| `0x40` | `OTA_START` | 4 bytes: total_size (uint32 LE) | Begin a firmware OTA transfer; the image must fit in the active OTA partition. |
+| `0x41` | `OTA_CHUNK` | 4 bytes: offset (uint32 LE) + data | Write the next image bytes at the given offset. |
+| `0x42` | `OTA_COMMIT` | none | Validate the received image, set it as the next boot partition, and restart. |
+| `0x50` | `GET_VERSION` | none | Request the firmware version as 4 bytes (major.minor.patch.build). |
 
 Every `*_START` command resets the corresponding transfer state. The central should send
 chunks in increasing offset order. GATT writes are acknowledged at the ATT level, so no
@@ -104,7 +108,7 @@ additional per-fragment acknowledgement is used.
 ### Status Notifications
 
 The status characteristic emits a 2-byte notification after each command completes (except
-`WIFI_GET_STATUS`, see below):
+`WIFI_GET_STATUS` and `GET_VERSION`, see below):
 
 | Byte | Meaning |
 | --- | --- |
@@ -129,6 +133,19 @@ payload:
 | 1 | State: `0x00` disconnected, `0x01` connecting, `0x02` connected, `0x03` connection failed (bad credentials / AP not found / timeout while connecting). |
 | 2-5 | IPv4 address (4 bytes, little-endian octets), all zero if not connected. |
 | 6-7 | TCP command port (little-endian uint16), always `3333` in the current firmware. |
+
+### Version Reply
+
+`GET_VERSION` (`0x50`) returns a 6-byte status payload:
+
+| Byte | Meaning |
+| --- | --- |
+| 0 | `0x50`: echoed opcode. |
+| 1 | Result code: `0x00` success. |
+| 2 | Major version. |
+| 3 | Minor version. |
+| 4 | Patch version. |
+| 5 | Build version. |
 
 ### Full-Sequence Transfer Flow
 
@@ -234,6 +251,18 @@ table** as the BLE transport for the vast majority of the logic:
 
 Validated end-to-end on hardware (see `doc/test_nrf_connect.md`): a raw `PLAY` command sent
 over a plain TCP socket to port 3333 was correctly dispatched and executed by the device.
+
+### OTA Firmware Update Flow
+
+OTA is only available over the Wi-Fi/TCP command transport because the firmware image is too large for BLE. The flow mirrors the full-sequence transfer:
+
+1. The app places the new `firmware_<version>.bin` in the device-specific `Firmware` directory, using the target version in the file name, e.g. `firmware_0.1.1.0.bin`.
+2. `GET_VERSION` (`0x50`) is sent to read the currently running firmware version.
+3. If the available binary version is newer, the app sends `OTA_START` (`0x40`) with the exact size of the binary, then a series of `OTA_CHUNK` (`0x41`) messages carrying the binary data.
+4. `OTA_COMMIT` (`0x42`) validates the image, updates the OTA data partition pointer, and triggers an `esp_restart()`. The TCP connection is closed by the reboot.
+5. On next boot the bootloader loads the new image from the selected OTA partition (`ota_0` or `ota_1`).
+
+The image is verified by SHA-256 on the app side before the transfer begins.
 
 ## Connection & Provisioning Flow
 

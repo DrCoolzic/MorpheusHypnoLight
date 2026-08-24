@@ -452,6 +452,17 @@ The prototype construction details are documented in [HardwarePrototype.md](../H
 
 The software architecture and firmware design are documented in [SoftwareArchitecture.md](../Firmware/doc/SoftwareArchitecture.md).
 
+## OTA Firmware Updates
+
+Firmware updates are delivered over the Wi-Fi command channel using a 3-phase OTA protocol (`OTA_START`, `OTA_CHUNK`, `OTA_COMMIT`).
+
+- Only one firmware binary can be present in the application's `Firmware` directory at a time.
+- The binary must be named `firmware_<version>.bin`, where `<version>` is a 4-component version such as `0.1.1.0`. Underscores in the file name are converted to dots.
+- The app reads the device's current version with the `GET_VERSION` command and offers the update only if the available version is newer.
+- After `OTA_COMMIT` the device restarts and boots the new image from the alternate OTA partition (`ota_0` or `ota_1`).
+
+The full protocol is documented in [communication_protocol.md](communication_protocol.md).
+
 ## Useful References
 
 Some useful references can be found in [UsefulReferences.md](UsefulReferences.md)
