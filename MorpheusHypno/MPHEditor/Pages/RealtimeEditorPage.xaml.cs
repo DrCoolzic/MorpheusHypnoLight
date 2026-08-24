@@ -33,4 +33,18 @@ public partial class RealtimeEditorPage : ContentPage
             _logger.LogError(ex, "Failed to set editor mode");
         }
     }
+
+    protected override async void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _logger.LogInformation("RealtimeEditorPage OnDisappearing: Stopping realtime playback");
+        try
+        {
+            await _bleService.StopAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to stop realtime playback");
+        }
+    }
 }

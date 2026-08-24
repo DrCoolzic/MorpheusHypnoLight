@@ -98,7 +98,7 @@
 
             <!-- Step navigation and edit commands -->
             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" 
-                  ColumnSpacing="10">
+                  ColumnSpacing="5">
                 <Button Grid.Column="0" ImageSource="backward.png" BackgroundColor="#9999FF" Padding="8"
                         WidthRequest="35" HeightRequest="35" Command="{Binding FirstStepCommand}"
                         ToolTipProperties.Text="First step" />
@@ -157,7 +157,7 @@
             </Grid>
 
             <!-- Player controls -->
-            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="5">
 
                 <!-- Audio Icon and Duration -->
                 <Image Grid.Column="0" WidthRequest="50" HeightRequest="35"
@@ -166,11 +166,11 @@
 
                 <!-- Player commands & Position -->
                 <Button Grid.Column="2" ImageSource="{Binding PlayerState, Converter={StaticResource PlayImageConverter}}"
-                        BackgroundColor="#9999FF" WidthRequest="35" HeightRequest="35"  Padding="8"
+                        BackgroundColor="#9999FF" Style="{StaticResource EditStepButtonStyle}"  Padding="8"
                         Command="{Binding PlayPausePlayerCommand}"
                         ToolTipProperties.Text="Play / Pause" />
                 <Button Grid.Column="3" ImageSource="stop.png" BackgroundColor="#9999FF"  Padding="8"
-                        WidthRequest="35" HeightRequest="35" Command="{Binding StopPlayerCommand}"
+                        Style="{StaticResource EditStepButtonStyle}" Command="{Binding StopPlayerCommand}"
                         ToolTipProperties.Text="Stop" />
 
                 <Label Grid.Column="4" Text="Position" VerticalOptions="Center" />
@@ -181,17 +181,13 @@
                 <Slider Grid.Column="8" VerticalOptions="Center" Minimum="0" Maximum="100" WidthRequest="100"
                         Value="{Binding BrightnessValue}" />
                 <Label Grid.Column="9" Text="{Binding BrightnessValue}"  VerticalOptions="Center" WidthRequest="30"/>
-                <ImageButton Grid.Column="10" Source="{Binding WifiIcon}"
-                             IsVisible="{Binding IsConnected}"
+                <ImageButton Grid.Column="10" Style="{StaticResource EditStepButtonStyle}" Padding="3"
+                             Source="{Binding WifiIcon}" IsVisible="{Binding IsConnected}"
                              Command="{Binding ToggleWifiCommand}"
-                             ToolTipProperties.Text="{Binding WifiStatusMessage}" HeightRequest="35" WidthRequest="35"
-                             HorizontalOptions="End"
-                             BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF" />
-                <ImageButton Grid.Column="11" Source="{Binding BleIcon}"
-                             Command="{Binding ToggleBleCommand}"
-                             ToolTipProperties.Text="Toggle BLE" HeightRequest="35" WidthRequest="35"
-                             HorizontalOptions="End"
-                             BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF" />
+                             ToolTipProperties.Text="{Binding WifiStatusMessage}" />
+                <ImageButton Grid.Column="11" Style="{StaticResource EditStepButtonStyle}" Padding="3"
+                             Source="{Binding BleIcon}" Command="{Binding ToggleBleCommand}"
+                             ToolTipProperties.Text="Toggle BLE" />
             </Grid>
             <Grid HeightRequest="80" IsClippedToBounds="True" Background="transparent">
                 <!-- Waveform (background layer) -->
