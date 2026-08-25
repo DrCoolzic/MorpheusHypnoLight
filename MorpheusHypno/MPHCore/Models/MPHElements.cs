@@ -124,18 +124,17 @@ public class MPHSequence : MPHElement
     }
 
     /// <summary>
-    /// Display name for this sequence, taken from the metadata name items.
+    /// Display name for this sequence, taken from the metadata name.
     /// Falls back to the directory name if no name is available.
     /// </summary>
     public string DisplayName
     {
         get
         {
-            if (Metadata.NameItems.TryGetValue("en", out var name) && !string.IsNullOrWhiteSpace(name))
-                return name;
+            if (!string.IsNullOrWhiteSpace(Metadata.Name))
+                return Metadata.Name;
 
-            var firstNonEmpty = Metadata.NameItems.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
-            return firstNonEmpty ?? DirName;
+            return DirName;
         }
     }
 

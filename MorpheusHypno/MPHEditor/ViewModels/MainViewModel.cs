@@ -102,19 +102,6 @@ public partial class MainViewModel : ObservableObject
             });
         };
 
-
-
-        //// Subscribe to sequence player events
-        //_sequencePlayerService.PlayerStateChanged += (sender, state) =>
-        //{
-        //    MainThread.BeginInvokeOnMainThread(() => PlayerState = state);
-        //};
-
-        //_sequencePlayerService.PositionChanged += (sender, position) =>
-        //{
-        //    MainThread.BeginInvokeOnMainThread(() => CurrentPosition = position);
-        //};
-
         _logger.LogInformation("Initializing MainViewModel");
         _ = InitializeAsync();
 
@@ -214,18 +201,6 @@ public partial class MainViewModel : ObservableObject
         FirmwareUpdateButtonVisible = FirmwareUpdateAvailable && !IsUpdatingFirmware;
     }
 
-    /// <summary>
-    /// Simple text glyph used in place of a dedicated Wi-Fi icon asset.
-    /// </summary>
-    //public string WifiIcon => CurrentWifiState switch
-    //{
-    //    WifiState.Connected => "\U0001F7E2 Wi-Fi",
-    //    WifiState.Connecting => "\U0001F7E1 Wi-Fi",
-    //    WifiState.Failed => "\U0001F534 Wi-Fi",
-    //    _ => "\u26AA Wi-Fi",
-    //};
-
-
     [ObservableProperty]
     public partial bool IsEditorMode { get; set; }
 
@@ -258,6 +233,11 @@ public partial class MainViewModel : ObservableObject
         SelectedSequence = null;
     }
 
+    /// <summary>
+    /// Called when the selected sequence changes. Collapses the previously expanded sequence
+    /// and expands the newly selected one.
+    /// </summary>
+    /// <param name="value">The newly selected sequence, or null if no sequence is selected.</param>
     partial void OnSelectedSequenceChanged(MPHSequence? value)
     {
         if (_expandedSequence is not null)
@@ -269,21 +249,12 @@ public partial class MainViewModel : ObservableObject
             value.IsExpanded = true;
     }
 
-    //[ObservableProperty]
-    //public partial string CurrentSequence { get; set; } = "None";
 
-    //[ObservableProperty]
-    //public partial PlayerStateEnum PlayerState { get; set; } = PlayerStateEnum.STOPPED;
-
-    //[ObservableProperty]
-    //[NotifyPropertyChangedFor(nameof(CurrentPositionText))]
-    //public partial double CurrentPosition { get; set; } = 0.0;
-
-    //public string CurrentPositionText => $"{CurrentPosition:F2} s";
-
-    //[ObservableProperty]
-    //public partial double SeekPosition { get; set; } = 0.0;
-
+    /// <summary>
+    /// Initializes the view model by checking Bluetooth status and starting connection attempts.
+    /// This method is called during view model construction.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous initialization operation.</returns>
     private async Task InitializeAsync()
     {
         _logger.LogInformation("Starting MainViewModel initialization...");
@@ -316,56 +287,10 @@ public partial class MainViewModel : ObservableObject
             SelectedCollection = Collections.FirstOrDefault();
         });
 
-
-        //_currentMphSequence = _mes.MPHRoot.Collections
-        //    .FirstOrDefault()
-        //    ?.SequenceItems
-        //    .FirstOrDefault();
-
-        //if (_currentMphSequence is null)
-        //{
-        //    _logger.LogWarning("No sequence found to load");
-        //    return;
-        //}
-
-        //var sequenceDir = _currentMphSequence.DirPath;
-        //_logger.LogInformation("Sequence directory: {SequenceDir}", sequenceDir);
-        //_currentSequence = await _mes.LoadSequenceAsync(sequenceDir);
-        //_currentMphSequence.Sequence = _currentSequence;
-        //CurrentSequence = _currentSequence?.Name ?? "None";
     }
 
-    //[RelayCommand]
-    //private async Task Connect()
-    //{
-    //    _logger.LogInformation("Connecting to device...");
-    //    try
-    //    {
-    //        await _bleService.ConnectAsync();
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        _logger.LogError(ex, "Connection failed");
-    //    }
-    //}
-
-    //[RelayCommand]
-    //private async Task Disconnect()
-    //{
-    //    _logger.LogInformation("Disconnecting from device...");
-    //    try
-    //    {
-    //        await _bleService.ForceDisconnectAsync();
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        _logger.LogError(ex, "Connection failed");
-    //    }
-    //}
-
-
-
     [RelayCommand]
+
     private async Task ToggleBle()
     {
         _logger.LogInformation("Toggle BLE");
@@ -502,6 +427,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+
     private async Task AddCollection()
     {
         try
@@ -587,6 +513,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+
     private async Task DeleteCollection()
     {
         try
@@ -653,6 +580,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+
     private async Task AddSequence()
     {
         try
@@ -727,7 +655,7 @@ public partial class MainViewModel : ObservableObject
             var metadata = new SequenceMetadata
             {
                 Parent = SelectedCollection.DirName,
-                NameItems = new Dictionary<string, string> { { "en", sequenceName }, { "fr", sequenceName } },
+                Name = sequenceName,
                 SummaryItems = new Dictionary<string, string> { { "en", string.Empty }, { "fr", string.Empty } },
                 DetailItems = new Dictionary<string, string> { { "en", string.Empty }, { "fr", string.Empty } },
                 DurationSeconds = newSequence.DurationSeconds,
@@ -778,6 +706,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+
     private async Task DeleteSequence()
     {
         try

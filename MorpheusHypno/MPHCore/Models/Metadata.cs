@@ -3,6 +3,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace MPHCore.Models;
 
@@ -12,7 +13,7 @@ namespace MPHCore.Models;
 /// </summary>
 public class SequenceMetadata : JsonBase
 {
-    public static readonly float MetadataVersion = 1.0F;
+    public static readonly float MetadataVersion = 2.0F;
 
     /// <summary>
     /// the parent directory of the sequence.
@@ -21,10 +22,11 @@ public class SequenceMetadata : JsonBase
     public string Parent { get; set; } = string.Empty;
 
     /// <summary>
-    /// The name of the sequence as a dictionary of language keys and values.
+    /// The name of the sequence.
     /// </summary>
     [JsonProperty("name")]
-    public Dictionary<string, string> NameItems { get; set; } = new() { { "en", "" }, { "fr", "" } };
+    [JsonConverter(typeof(SequenceNameConverter))]
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>
     /// A summary description of the sequence as a dictionary of language keys and values.
@@ -37,19 +39,6 @@ public class SequenceMetadata : JsonBase
     /// </summary>
     [JsonProperty("version")]
     public float Version { get; set; } = SequenceMetadata.MetadataVersion;
-
-    // /// <summary>
-    // /// The last time the sequence was updated.
-    // /// </summary>
-    // [JsonProperty("last_updated")]
-    // public DateTime LastUpdated { get; set; }
-
-    // /// <summary>
-    // /// Indicates whether the sequence is protected from modifications.
-    // /// When true, prevents editing the sequence.
-    // /// </summary>
-    // [JsonProperty("protected")]
-    // public bool IsProtected { get; set; } = true;
 
     /// <summary>
     /// Detailed description of the sequence in multiple languages.
@@ -64,18 +53,6 @@ public class SequenceMetadata : JsonBase
     [JsonProperty("duration")]
     public double DurationSeconds { get; set; } = 0;
 
-    // /// <summary>
-    // /// Category identifier for the sequence.
-    // /// Used to group sequences by type or purpose.
-    // /// </summary>
-    // [JsonProperty("category")]
-    // public int Category { get; set; } = 0;
-
-    // /// <summary>
-    // /// Difficulty or intensity level of the sequence.
-    // /// </summary>
-    // [JsonProperty("level")]
-    // public int Level { get; set; } = 0;
 }
 
 
@@ -112,5 +89,28 @@ public class Userdata : JsonBase, INotifyPropertyChanged
     protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+}
+
+/// <summary>
+/// JsonConverter that accepts a string or a legacy language dictionary for the sequence name.
+/// Legacy dictionaries are ignored because the canonical name is read from sequence.json.
+/// </summary>
+public class SequenceNameConverter : JsonConverter<string>
+{
+    public override string? ReadJson(JsonReader reader, Type objectType, string? existingValue, bool hasExistingValue, JsonSerializer serializer)
+    {
+        var token = JToken.Load(reader);
+        if (token.Type == JTokenType.String)
+            return token.Value<string>() ?? string.Empty;
+        return string.Empty;
+    }
+
+    public override void WriteJson(JsonWriter writer, string? value, JsonSerializer serializer)
+    {
+        if (value is null)
+            writer.WriteNull();
+        else
+            writer.WriteValue(value);
     }
 }

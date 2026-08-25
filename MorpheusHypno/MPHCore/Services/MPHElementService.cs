@@ -69,45 +69,6 @@ public class MPHElementService(ILogger<MPHElementService> logger, MetadataServic
             MPHRoot.Collections.Add(collection);
         _logger.LogInformation("Database root contains {Count} collections", MPHRoot.Collections.Count);
 
-        // // if the Sequences directory exists, we load the sequences in Sessions program
-        // // this should only happen for MPEditor
-        // var sequencesPath = Path.Combine(MPHRoot.RootPath, "Sequences");
-        // if (Directory.Exists(sequencesPath))
-        // {
-        //     _logger.LogInformation("DM directory contains a Sequences folder");
-        //     var sequences = await LoadMPHSequencesAsync(sequencesPath);
-        //     if (sequences.Count > 0)
-        //     {
-        //         var program = (new MPHCollection
-        //         {
-        //             DirPath = sequencesPath,
-        //             DirName = "Sessions",
-        //             SequenceItems = sequences,
-        //             //Metadata = new ProgramMetadata
-        //             //{
-        //             //    NameItems = new Dictionary<string, string> { { "default", "Sessions" } },
-        //             //    SummaryItems = new Dictionary<string, string>
-        //             //    {
-        //             //        { "en", "Sorry no description" },
-        //             //        { "fr", "Désolé pas de description" }
-        //             //    },
-        //             //    Version = ProgramMetadata.MetadataVersion,
-        //             //    LastUpdated = DateTime.Now,
-        //             //},
-        //             //GradientStops = MatchGradient(0) // Default gradient for sessions
-        //         });
-        //         MPHRoot.Collections.Add(program);
-        //         //// check if metadata file exists otherwise create it
-        //         //var metadataFile = Path.Combine(sequencesPath, "metadata.json");
-        //         //if (!File.Exists(metadataFile))
-        //         //{
-        //         //    _logger.LogInformation("Need to create metadata for program in {}", sequencesPath);
-        //         //    var content = program.Metadata;
-        //         //    await content.SaveJsonFileAsync(metadataFile);
-        //         //}
-        //     }
-        // }
-
         // we load the list of playlists but NOT the sequences inside
         var playlistsPath = Path.Combine(MPHRoot.RootPath, "playlists");
         var playlists = await LoadPlaylistsAsync(playlistsPath);
@@ -232,6 +193,12 @@ public class MPHElementService(ILogger<MPHElementService> logger, MetadataServic
     }
 
 
+    /// <summary>
+    /// Loads all collections from the specified directory path.
+    /// Each subdirectory is treated as a collection containing sequences.
+    /// </summary>
+    /// <param name="directoryPath">The path to the collections directory</param>
+    /// <returns>A list of loaded MPHCollection objects</returns>
     private async Task<List<MPHCollection>> LoadCollectionsAsync(string directoryPath)
     {
         var collections = new List<MPHCollection>();
@@ -279,6 +246,13 @@ public class MPHElementService(ILogger<MPHElementService> logger, MetadataServic
         }
     }
 
+    /// <summary>
+    /// Saves a collection to the specified directory path.
+    /// Creates the directory if it doesn't exist and saves all sequences within the collection.
+    /// </summary>
+    /// <param name="directoryPath">The path to the directory where the collection should be saved</param>
+    /// <param name="collection">The collection to save</param>
+    /// <returns>Task representing the asynchronous operation</returns>
     public async Task SaveCollectionAsync(string directoryPath, MPHCollection collection)
     {
         // Save the collection to the specified directory
@@ -296,31 +270,27 @@ public class MPHElementService(ILogger<MPHElementService> logger, MetadataServic
         }
     }
 
-    public MPHElement? SearchElement(string parent, Dictionary<string, string> nameItems)
+    /// <summary>
+    /// Searches for an MPHElement by parent collection name and sequence name.
+    /// </summary>
+    /// <param name="parent">The name of the parent collection to search in.</param>
+    /// <param name="name">The name of the sequence to find.</param>
+    /// <returns>The matching MPHSequence if found; otherwise, null.</returns>
+    public MPHElement? SearchElement(string parent, string? name)
     {
-        // // Special handling for Sessions program (which uses "Sequences" directory)
-        // // Check if we should look in the Sessions program
-        // var sessionsProgram = MPHRoot.Collections.FirstOrDefault(p =>
-        //     string.Equals(p.DirName, "Sessions", StringComparison.OrdinalIgnoreCase));
-
-        // if (sessionsProgram != null)
-        // {
-        //     var sessionSequence = sessionsProgram.SequenceItems.FirstOrDefault(s =>
-        //         s.Metadata.NameItems.Any(n => nameItems.ContainsKey(n.Key) &&
-        //         string.Equals(n.Value, nameItems[n.Key], StringComparison.OrdinalIgnoreCase)));
-
-        //     if (sessionSequence != null)
-        //         return sessionSequence;
-        // }
-
         // Search in collections
         var collection = MPHRoot.Collections.FirstOrDefault(p => string.Equals(p.DirName, parent, StringComparison.OrdinalIgnoreCase));
         var seqInCollection = collection?.SequenceItems.FirstOrDefault(s =>
-            s.Metadata.NameItems.Any(n => nameItems.ContainsKey(n.Key) &&
-            string.Equals(n.Value, nameItems[n.Key], StringComparison.OrdinalIgnoreCase)));
+            string.Equals(s.Metadata.Name, name, StringComparison.OrdinalIgnoreCase));
         return seqInCollection;
     }
 
+    /// <summary>
+    /// Loads all playlists from the specified directory path.
+    /// Each playlist is represented as a MPHSequence containing metadata and sequence items.
+    /// </summary>
+    /// <param name="playlistPath">The path to the playlists directory</param>
+    /// <returns>A list of loaded MPHSequence objects representing playlists</returns>
     public async Task<List<MPHSequence>> LoadPlaylistsAsync(string playlistPath)
     {
         var playlists = new List<MPHSequence>();
@@ -339,23 +309,9 @@ public class MPHElementService(ILogger<MPHElementService> logger, MetadataServic
             // List<string> gradientStops = MatchGradient(metadata.Category);
 
             // we need to find the sequence
-            var sequence = SearchElement(metadata.Parent, metadata.NameItems);
+            var sequence = SearchElement(metadata.Parent, metadata.Name);
             if (sequence is not null)
             {
-                // // Check for audio files in different languages and default
-                // var audioItems = new Dictionary<string, bool>();
-                // var defaultSoundPath = Path.Combine(sequence.DirPath, "son.mp3");
-                // var frenchSoundPath = Path.Combine(sequence.DirPath, "son_fr.mp3");
-                // var englishSoundPath = Path.Combine(sequence.DirPath, "sound_en.mp3");
-                // if (File.Exists(defaultSoundPath))
-                //     audioItems["default"] = true;
-                // if (File.Exists(frenchSoundPath))
-                //     audioItems["fr"] = true;
-                // if (File.Exists(englishSoundPath))
-                //     audioItems["en"] = true;
-                // // Set Audio field based on existence of any sound file 1=hasSound, 2=hasNoSound
-                // var audio = audioItems.Count > 0 ? 1 : 2;
-
                 var playlist = new MPHSequence
                 {
                     Metadata = metadata,

@@ -100,10 +100,15 @@ public partial class EditViewModel : ObservableObject
     /// </summary>
     public string SequenceName
     {
-        get => MphSequence?.Metadata?.NameItems?.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
-            ?? Sequence?.Name
-            ?? MphSequence?.DirName
-            ?? "New Sequence";
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(Sequence?.Name))
+                return Sequence!.Name;
+
+            return MphSequence?.Metadata?.Name
+                ?? MphSequence?.DirName
+                ?? "New Sequence";
+        }
         set
         {
             if (MphSequence is null || Sequence is null) return;
@@ -443,8 +448,7 @@ public partial class EditViewModel : ObservableObject
             }
 
             // Sync metadata from edited values
-            MphSequence.Metadata.NameItems["en"] = Sequence.Name;
-            MphSequence.Metadata.NameItems["fr"] = Sequence.Name;
+            MphSequence.Metadata.Name = Sequence.Name;
             if (double.TryParse(Sequence.Version, out var version))
                 MphSequence.Metadata.Version = (float)version;
             // MphSequence.Metadata.LastUpdated = DateTime.Now;
