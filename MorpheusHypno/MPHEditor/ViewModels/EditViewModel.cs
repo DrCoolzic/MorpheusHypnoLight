@@ -138,7 +138,10 @@ public partial class EditViewModel : ObservableObject
 
     public string SequenceCreatedAtFormatted => Sequence?.CreatedAt?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
 
-    public string SequenceLastUpdatedFormatted => Sequence?.LastUpdated?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
+    public string SequenceLastUpdatedFormatted =>
+        Sequence?.LastUpdated?.ToString("yyyy-MM-dd HH:mm")
+        ?? Sequence?.CreatedAt?.ToString("yyyy-MM-dd HH:mm")
+        ?? string.Empty;
 
     public string SequenceDurationFormatted => TimeSpan.FromSeconds(Sequence?.DurationSeconds ?? 0).ToString(@"mm\:ss\.f");
 
@@ -444,13 +447,13 @@ public partial class EditViewModel : ObservableObject
             MphSequence.Metadata.NameItems["fr"] = Sequence.Name;
             if (double.TryParse(Sequence.Version, out var version))
                 MphSequence.Metadata.Version = (float)version;
-            MphSequence.Metadata.LastUpdated = DateTime.Now;
+            // MphSequence.Metadata.LastUpdated = DateTime.Now;
             Sequence.LastUpdated = DateTime.Now;
 
             await _mes.SaveMPHSequencesAsync(MphSequence.DirPath, MphSequence);
             MphSequence.IsModified = false;
             OnPropertyChanged(nameof(SequenceName));
-            OnPropertyChanged(nameof(SequenceLastUpdatedFormatted));
+            // OnPropertyChanged(nameof(SequenceLastUpdatedFormatted));
             _logger.LogInformation("Sequence saved to {DirPath}", MphSequence.DirPath);
         }
         catch (Exception ex)

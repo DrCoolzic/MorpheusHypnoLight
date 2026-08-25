@@ -38,18 +38,18 @@ public class SequenceMetadata : JsonBase
     [JsonProperty("version")]
     public float Version { get; set; } = SequenceMetadata.MetadataVersion;
 
-    /// <summary>
-    /// The last time the sequence was updated.
-    /// </summary>
-    [JsonProperty("last_updated")]
-    public DateTime LastUpdated { get; set; }
+    // /// <summary>
+    // /// The last time the sequence was updated.
+    // /// </summary>
+    // [JsonProperty("last_updated")]
+    // public DateTime LastUpdated { get; set; }
 
-    /// <summary>
-    /// Indicates whether the sequence is protected from modifications.
-    /// When true, prevents editing the sequence.
-    /// </summary>
-    [JsonProperty("protected")]
-    public bool IsProtected { get; set; } = true;
+    // /// <summary>
+    // /// Indicates whether the sequence is protected from modifications.
+    // /// When true, prevents editing the sequence.
+    // /// </summary>
+    // [JsonProperty("protected")]
+    // public bool IsProtected { get; set; } = true;
 
     /// <summary>
     /// Detailed description of the sequence in multiple languages.
@@ -64,18 +64,18 @@ public class SequenceMetadata : JsonBase
     [JsonProperty("duration")]
     public double DurationSeconds { get; set; } = 0;
 
-    /// <summary>
-    /// Category identifier for the sequence.
-    /// Used to group sequences by type or purpose.
-    /// </summary>
-    [JsonProperty("category")]
-    public int Category { get; set; } = 0;
+    // /// <summary>
+    // /// Category identifier for the sequence.
+    // /// Used to group sequences by type or purpose.
+    // /// </summary>
+    // [JsonProperty("category")]
+    // public int Category { get; set; } = 0;
 
-    /// <summary>
-    /// Difficulty or intensity level of the sequence.
-    /// </summary>
-    [JsonProperty("level")]
-    public int Level { get; set; } = 0;
+    // /// <summary>
+    // /// Difficulty or intensity level of the sequence.
+    // /// </summary>
+    // [JsonProperty("level")]
+    // public int Level { get; set; } = 0;
 }
 
 

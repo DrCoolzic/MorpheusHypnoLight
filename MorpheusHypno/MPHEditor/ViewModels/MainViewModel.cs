@@ -731,11 +731,11 @@ public partial class MainViewModel : ObservableObject
                 SummaryItems = new Dictionary<string, string> { { "en", string.Empty }, { "fr", string.Empty } },
                 DetailItems = new Dictionary<string, string> { { "en", string.Empty }, { "fr", string.Empty } },
                 DurationSeconds = newSequence.DurationSeconds,
-                Category = 0,
-                Level = 0,
+                // Category = 0,
+                // Level = 0,
                 Version = SequenceMetadata.MetadataVersion,
-                IsProtected = false,
-                LastUpdated = DateTime.Now
+                // IsProtected = false,
+                // LastUpdated = DateTime.Now
             };
 
             // Create the MPHSequence wrapper
