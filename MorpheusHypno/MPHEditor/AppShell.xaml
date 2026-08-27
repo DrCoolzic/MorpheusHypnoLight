@@ -22,4 +22,10 @@
                     Route="TestPage" />
     </FlyoutItem>
 
+    <FlyoutItem Title="Settings">
+        <ShellContent Title="Settings"
+                      ContentTemplate="{DataTemplate pages:SettingsPage}"
+                      Route="SettingsPage" />
+    </FlyoutItem>
+
 </Shell>

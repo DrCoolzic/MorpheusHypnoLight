@@ -44,6 +44,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<EditPage>();
         builder.Services.AddSingleton<TestViewModel>();
         builder.Services.AddSingleton<TestPage>();
+        builder.Services.AddSingleton<SettingsViewModel>();
+        builder.Services.AddSingleton<SettingsPage>();
 
 #if DEBUG
         // Configure debug logging

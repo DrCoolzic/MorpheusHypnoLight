@@ -30,6 +30,12 @@ public class MPHAppSettings
     public int GlobalBrightness { get; set; } = 70;
 
     /// <summary>
+    /// Display language code used by the application.
+    /// Supported values are "en" and "fr". Defaults to "en".
+    /// </summary>
+    public string Language { get; set; } = "en";
+
+    /// <summary>
     /// Free-form application settings stored as key/value pairs.
     /// Allows storing additional preferences or session state without
     /// changing the schema of <see cref="MPHAppSettings"/>.
