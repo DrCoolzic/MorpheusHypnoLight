@@ -46,6 +46,11 @@ public partial class EditPage : ContentPage
     {
         base.OnDisappearing();
 
+        _logger.LogInformation("EditPage OnDisappearing: CanSave={CanSave}, IsModified={IsModified}, Sequence={HasSequence}",
+            _viewModel.CanSave,
+            _viewModel.MphSequence?.IsModified,
+            _viewModel.Sequence is not null);
+
         _logger.LogInformation("EditPage OnDisappearing: Stopping playback");
         try
         {
@@ -59,21 +64,32 @@ public partial class EditPage : ContentPage
         }
 
         if (!_viewModel.CanSave)
+        {
+            _logger.LogInformation("No unsaved changes, leaving EditPage without prompt");
             return;
-
-        bool save = await DisplayAlertAsync(
-            "Unsaved Changes",
-            "The sequence has been modified. Do you want to save before leaving?",
-            "Save",
-            "Discard");
-
-        if (save)
-        {
-            await _viewModel.SaveSequenceCommand.ExecuteAsync(null);
         }
-        else
+
+        try
         {
-            await _viewModel.ReloadOriginalSequenceCommand.ExecuteAsync(null);
+            bool save = await Shell.Current.DisplayAlertAsync(
+                "Unsaved Changes",
+                "The sequence has been modified. Do you want to save before leaving?",
+                "Save",
+                "Discard");
+
+            _logger.LogInformation("EditPage save prompt result: {Save}", save);
+            if (save)
+            {
+                await _viewModel.SaveSequenceCommand.ExecuteAsync(null);
+            }
+            else
+            {
+                await _viewModel.ReloadOriginalSequenceCommand.ExecuteAsync(null);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error showing save prompt on EditPage");
         }
 
         // Clear the current sequence so the next EditPage appearance forces a full reload.
