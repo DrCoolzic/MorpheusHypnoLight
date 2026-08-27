@@ -32,7 +32,7 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel(
         ILogger<MainViewModel> logger,
         IBleService bleService,
-        ISequencePlayerService sequencePlayerService,
+        // ISequencePlayerService sequencePlayerService,
         IMPHElementService mpHElementService,
         IEditorModeService editorModeService,
         IFirmwareUpdateService firmwareUpdateService,

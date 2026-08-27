@@ -141,6 +141,7 @@
                 <ColumnDefinition Width="auto" />
                 <ColumnDefinition Width="auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="auto" />
             </Grid.ColumnDefinitions>
             <HorizontalStackLayout Grid.Column="0" IsVisible="{Binding HasAudio}">
                 <Label Text="Audio"  Margin="5,0,5,0" VerticalOptions="Center"/>
@@ -159,6 +160,8 @@
                     MinimumTrackColor="#0066FF"
                     Minimum="0" Maximum="100"
                     Value="{Binding BrightnessValue}" />
+            <Label Grid.Column="3" Text="{Binding BrightnessValue}"
+                   Margin="5,5,5,5" VerticalTextAlignment="Center" FontSize="13"/>
         </Grid>
 
         <!-- Time & slider -->

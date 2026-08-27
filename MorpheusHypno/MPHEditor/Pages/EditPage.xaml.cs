@@ -41,6 +41,8 @@ public partial class EditPage : ContentPage
         {
             _logger.LogError(ex, "Failed to set editor mode");
         }
+
+        await _viewModel.LoadGlobalBrightnessAsync();
     }
 
     protected override async void OnDisappearing()

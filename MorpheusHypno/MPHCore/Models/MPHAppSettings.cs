@@ -23,10 +23,11 @@ public class MPHAppSettings
     public string? LastSelectedSequenceDirName { get; set; }
 
     /// <summary>
-    /// Default global brightness (0.0 - 1.0) applied when the player starts,
-    /// used to pre-fill the brightness slider on startup.
+    /// Global brightness (0-100) shared across the Edit, Player, and Realtime Editor pages.
+    /// Read when a page appears and updated whenever the user changes the brightness slider,
+    /// so the value persists between sessions and stays in sync across pages.
     /// </summary>
-    public float DefaultBrightness { get; set; } = 0.7f;
+    public int GlobalBrightness { get; set; } = 70;
 
     /// <summary>
     /// Free-form application settings stored as key/value pairs.

@@ -36,6 +36,8 @@ public partial class PlayerPage : ContentPage
         {
             _logger.LogError(ex, "Failed to set player mode");
         }
+
+        await _playerViewModel.LoadGlobalBrightnessAsync();
     }
 
     private void Slider_DragStarted(object sender, EventArgs e)

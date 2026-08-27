@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Controls;
 using MPHCore.Models;
+using MPHCore.Services;
 using MPHEditor.Services;
 using MPHEditor.Utilities;
 
@@ -17,6 +18,7 @@ public partial class RealtimeEditorViewModel : ObservableObject
 {
     private readonly IBleService _bleService;
     private readonly ILogger<RealtimeEditorViewModel> _logger;
+    private readonly ISettingsService _settingsService;
     private int _updateRequestId;
     private int _brightnessRequestId;
 
@@ -29,10 +31,11 @@ public partial class RealtimeEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsPlaying { get; set; }
 
-    public RealtimeEditorViewModel(IBleService bleService, ILogger<RealtimeEditorViewModel> logger)
+    public RealtimeEditorViewModel(IBleService bleService, ILogger<RealtimeEditorViewModel> logger, ISettingsService settingsService)
     {
         _bleService = bleService;
         _logger = logger;
+        _settingsService = settingsService;
         CurrentStep = CreateSampleStep();
         Brightness = 80.0;
         _ = LoadSequenceAsync();
@@ -232,10 +235,43 @@ public partial class RealtimeEditorViewModel : ObservableObject
 
             await _bleService.SendBrightnessAsync(value);
             _logger.LogInformation("Brightness changed to: {value}", value);
+            await SaveGlobalBrightnessAsync(value);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating brightness");
+        }
+    }
+
+    /// <summary>
+    /// Loads the global brightness value from settings and applies it to <see cref="Brightness"/>.
+    /// Should be called when the page appears so the slider reflects the last known value and
+    /// the device is updated accordingly.
+    /// </summary>
+    public async Task LoadGlobalBrightnessAsync()
+    {
+        try
+        {
+            var settings = await _settingsService.LoadSettingsAsync();
+            Brightness = settings.GlobalBrightness;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load global brightness from settings");
+        }
+    }
+
+    private async Task SaveGlobalBrightnessAsync(int value)
+    {
+        try
+        {
+            var settings = await _settingsService.LoadSettingsAsync();
+            settings.GlobalBrightness = value;
+            await _settingsService.SaveSettingsAsync(settings);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save global brightness to settings");
         }
     }
 
