@@ -19,6 +19,8 @@ public partial class MainViewModel : ObservableObject
     //private readonly ISequencePlayerService _sequencePlayerService;
     private readonly IMPHElementService _mes;
     private readonly IEditorModeService _editorModeService;
+    private readonly ISettingsService _settingsService;
+    private bool _isRestoringSelection;
 
     //private Sequence? _currentSequence;
     //private MPHSequence? _currentMphSequence;
@@ -33,7 +35,8 @@ public partial class MainViewModel : ObservableObject
         ISequencePlayerService sequencePlayerService,
         IMPHElementService mpHElementService,
         IEditorModeService editorModeService,
-        IFirmwareUpdateService firmwareUpdateService)
+        IFirmwareUpdateService firmwareUpdateService,
+        ISettingsService settingsService)
     {
         _logger = logger;
         _bleService = bleService;
@@ -41,6 +44,7 @@ public partial class MainViewModel : ObservableObject
         //_sequencePlayerService = sequencePlayerService;
         _mes = mpHElementService;
         _editorModeService = editorModeService;
+        _settingsService = settingsService;
 
         IsEditorMode = _editorModeService.IsEditorMode;
         _editorModeService.PropertyChanged += (_, _) =>
@@ -232,6 +236,9 @@ public partial class MainViewModel : ObservableObject
             : [];
         _logger.LogInformation($"SelectedCollectionChanged: {value?.DirName}");
         SelectedSequence = null;
+
+        if (!_isRestoringSelection)
+            _ = SaveSelectionAsync();
     }
 
     /// <summary>
@@ -248,8 +255,30 @@ public partial class MainViewModel : ObservableObject
 
         if (value is not null)
             value.IsExpanded = true;
-        
+
         _logger.LogInformation($"SelectedSequenceChanged: {value?.DisplayName}");
+
+        if (!_isRestoringSelection)
+            _ = SaveSelectionAsync();
+    }
+
+    /// <summary>
+    /// Persists the currently selected collection and sequence directory names so they can be
+    /// restored the next time the application starts.
+    /// </summary>
+    private async Task SaveSelectionAsync()
+    {
+        try
+        {
+            var settings = await _settingsService.LoadSettingsAsync();
+            settings.LastSelectedCollectionDirName = SelectedCollection?.DirName;
+            settings.LastSelectedSequenceDirName = SelectedSequence?.DirName;
+            await _settingsService.SaveSettingsAsync(settings);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save selection to settings");
+        }
     }
 
 
@@ -284,10 +313,33 @@ public partial class MainViewModel : ObservableObject
         await _mes.LoadLocalDb();
         _logger.LogInformation("MPEditor database loaded");
 
+        MPHAppSettings settings;
+        try
+        {
+            settings = await _settingsService.LoadSettingsAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load settings, falling back to defaults");
+            settings = new MPHAppSettings();
+        }
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
-            Collections = new ObservableCollection<MPHCollection>(_mes.MPHRoot.Collections);
-            SelectedCollection = Collections.FirstOrDefault();
+            _isRestoringSelection = true;
+            try
+            {
+                Collections = new ObservableCollection<MPHCollection>(_mes.MPHRoot.Collections);
+
+                SelectedCollection = Collections.FirstOrDefault(c => c.DirName == settings.LastSelectedCollectionDirName)
+                    ?? Collections.FirstOrDefault();
+
+                SelectedSequence = Sequences.FirstOrDefault(s => s.DirName == settings.LastSelectedSequenceDirName);
+            }
+            finally
+            {
+                _isRestoringSelection = false;
+            }
         });
 
     }

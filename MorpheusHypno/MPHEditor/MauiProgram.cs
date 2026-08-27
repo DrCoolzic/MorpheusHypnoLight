@@ -21,6 +21,7 @@ public static class MauiProgram
 
         builder.Services.AddSingleton(AudioManager.Current);
 
+        builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IEditorModeService, EditorModeService>();
         builder.Services.AddSingleton<IWifiCommandService, WifiCommandService>();
         builder.Services.AddSingleton<IFirmwareUpdateService, FirmwareUpdateService>();
