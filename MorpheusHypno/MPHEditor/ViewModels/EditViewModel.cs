@@ -114,6 +114,7 @@ public partial class EditViewModel : ObservableObject
             if (MphSequence is null || Sequence is null) return;
             Sequence.Name = value;
             MphSequence.IsModified = true;
+            _logger.LogInformation("Sequence name set to {Name}", value);
         }
     }
 
@@ -127,6 +128,7 @@ public partial class EditViewModel : ObservableObject
             if (MphSequence is null || Sequence is null) return;
             Sequence.Author = value;
             MphSequence.IsModified = true;
+            _logger.LogInformation("Sequence author set to {Author}", value);
         }
     }
 
@@ -138,6 +140,7 @@ public partial class EditViewModel : ObservableObject
             if (MphSequence is null || Sequence is null) return;
             Sequence.Version = value;
             MphSequence.IsModified = true;
+            _logger.LogInformation("Sequence version set to {Version}", value);
         }
     }
 
@@ -409,6 +412,9 @@ public partial class EditViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Handles property changes on the current MPHSequence, updating dependent properties as needed.
+    /// </summary>
     private void OnMphSequencePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MPHSequence.IsModified))
@@ -495,7 +501,7 @@ public partial class EditViewModel : ObservableObject
         if (MphSequence is not null)
         {
             MphSequence.IsModified = true;
-            _logger.LogDebug("Step changed, sequence marked as modified");
+            _logger.LogInformation("Step changed, sequence marked as modified");
         }
         ScheduleStepUpdate();
     }
@@ -620,6 +626,7 @@ public partial class EditViewModel : ObservableObject
     private void OnSequenceStructureChanged()
     {
         MphSequence!.IsModified = true;
+        _logger.LogInformation("Sequence structure changed (insert/append/delete/cut)");
         OnPropertyChanged(nameof(NumberOfSteps));
         OnPropertyChanged(nameof(SequenceDurationFormatted));
         OnPropertyChanged(nameof(TotalDurationSeconds));

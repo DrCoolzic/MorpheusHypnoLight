@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Shapes;
 using MPHCore.Models;
@@ -47,6 +48,7 @@ public class OscillatorEditor : ContentView
         {
             EditorClipboard.ClearOscillator();
         }
+        Debug.WriteLine($"Oscillator {Title} changed");
         OscillatorChanged?.Invoke(this, EventArgs.Empty);
     }
 

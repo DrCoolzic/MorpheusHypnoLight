@@ -85,6 +85,7 @@ public partial class EditPage : ContentPage
         if (BindingContext is EditViewModel viewModel && viewModel.MphSequence != null)
         {
             viewModel.MphSequence.IsModified = true;
+            _logger.LogInformation("Sequence version changed");
         }
     }
 
