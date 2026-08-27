@@ -506,7 +506,7 @@ public partial class SequencePlayerService : ISequencePlayerService, IDisposable
                     PositionChanged?.Invoke(this, CurrentPosition);
                     _stopwatch.Restart(); // Keep Stopwatch in sync
                 }
-                await Task.Delay(100, _cancellationTokenSource.Token); // Smooth updates
+                await Task.Delay(50, _cancellationTokenSource.Token); // Smooth updates
             }
 
             // Handle playback completion
