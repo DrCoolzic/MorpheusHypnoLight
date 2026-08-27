@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using MPHCore.Localization;
 using MPHCore.Models;
 using MPHCore.Services;
 using MPHCore.Utilities;
@@ -317,6 +318,7 @@ public partial class MainViewModel : ObservableObject
         try
         {
             settings = await _settingsService.LoadSettingsAsync();
+            CultureService.CurrentLanguage = settings.Language;
         }
         catch (Exception ex)
         {

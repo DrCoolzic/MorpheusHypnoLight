@@ -1,7 +1,9 @@
 // Ignore Spelling: MPH Userdata
 
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
+using MPHCore.Localization;
 
 namespace MPHCore.Models;
 
@@ -145,13 +147,14 @@ public class MPHSequence : MPHElement
 
     /// <summary>
     /// Summary description for this sequence, taken from the metadata summary items.
-    /// Falls back to the first non-empty entry if no English summary is available.
+    /// Uses the current display language from <see cref="CultureService.CurrentLanguage"/>,
+    /// falling back to the first non-empty entry if the requested language is not available.
     /// </summary>
     public string DisplaySummary
     {
         get
         {
-            if (Metadata.SummaryItems.TryGetValue("en", out var summary) && !string.IsNullOrWhiteSpace(summary))
+            if (Metadata.SummaryItems.TryGetValue(CultureService.CurrentLanguage, out var summary) && !string.IsNullOrWhiteSpace(summary))
                 return summary;
 
             return Metadata.SummaryItems.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? string.Empty;
@@ -160,14 +163,15 @@ public class MPHSequence : MPHElement
 
 
     /// <summary>
-    /// Summary description for this sequence, taken from the metadata summary items.
-    /// Falls back to the first non-empty entry if no English summary is available.
+    /// Detailed description for this sequence, taken from the metadata detail items.
+    /// Uses the current display language from <see cref="CultureService.CurrentLanguage"/>,
+    /// falling back to the first non-empty entry if the requested language is not available.
     /// </summary>
     public string DisplayDetail
     {
         get
         {
-            if (Metadata.DetailItems.TryGetValue("en", out var detail) && !string.IsNullOrWhiteSpace(detail))
+            if (Metadata.DetailItems.TryGetValue(CultureService.CurrentLanguage, out var detail) && !string.IsNullOrWhiteSpace(detail))
                 return detail;
 
             return Metadata.SummaryItems.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? string.Empty;

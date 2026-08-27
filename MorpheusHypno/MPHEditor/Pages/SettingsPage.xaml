@@ -36,11 +36,21 @@
                HorizontalOptions="Start" />
 
         <HorizontalStackLayout Spacing="10">
-            <Switch  />
-            <Label Text="{Binding AppVersion}"
+            <Switch IsToggled="{Binding IsFrench, Mode=TwoWay}"
+                    VerticalOptions="Center" />
+            <Label Text="Language"
                    FontSize="14"
-                   HorizontalOptions="Center" />
+                   VerticalOptions="Center" />
+            <Label Text="{Binding SelectedLanguage}"
+                   FontSize="14"
+                   TextColor="LightSkyBlue"
+                   VerticalOptions="Center" />
         </HorizontalStackLayout>
+
+        <Label Text="A restart is required for the new language to take full effect."
+               FontSize="12"
+               TextColor="Orange"
+               HorizontalOptions="Start" />
 
         <ActivityIndicator IsRunning="{Binding IsLoading}"
                            IsVisible="{Binding IsLoading}"

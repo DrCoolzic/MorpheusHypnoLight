@@ -2,6 +2,8 @@ using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
+using MPHCore.Localization;
+using MPHCore.Services;
 using MPHEditor.Services;
 
 namespace MPHEditor.ViewModels;
@@ -13,6 +15,7 @@ namespace MPHEditor.ViewModels;
 public partial class SettingsViewModel : ObservableObject
 {
     private readonly IFirmwareUpdateService _firmwareUpdateService;
+    private readonly ISettingsService _settingsService;
     private readonly ILogger<SettingsViewModel> _logger;
 
     [ObservableProperty]
@@ -24,12 +27,73 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
 
-    public SettingsViewModel(IFirmwareUpdateService firmwareUpdateService, ILogger<SettingsViewModel> logger)
+    [ObservableProperty]
+    public partial bool IsFrench { get; set; }
+
+    [ObservableProperty]
+    public partial string SelectedLanguage { get; set; } = "en";
+
+    public SettingsViewModel(
+        IFirmwareUpdateService firmwareUpdateService,
+        ISettingsService settingsService,
+        ILogger<SettingsViewModel> logger)
     {
         _firmwareUpdateService = firmwareUpdateService;
+        _settingsService = settingsService;
         _logger = logger;
 
         AppVersion = GetAppVersion();
+    }
+
+    /// <summary>
+    /// Loads the persisted language from the settings file.
+    /// This should be called when the settings page appears.
+    /// </summary>
+    public async Task LoadLanguageAsync()
+    {
+        try
+        {
+            var settings = await _settingsService.LoadSettingsAsync();
+            SelectedLanguage = settings.Language;
+            CultureService.CurrentLanguage = SelectedLanguage;
+            IsFrench = SelectedLanguage == "fr";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load language setting");
+        }
+    }
+
+    /// <summary>
+    /// Persists the selected language when the switch is toggled.
+    /// </summary>
+    /// <param name="isFrench">The new switch value: true for French, false for English.</param>
+    private async Task SaveLanguageAsync(bool isFrench)
+    {
+        var newLanguage = isFrench ? "fr" : "en";
+        if (SelectedLanguage == newLanguage)
+        {
+            return;
+        }
+
+        SelectedLanguage = newLanguage;
+
+        try
+        {
+            var settings = await _settingsService.LoadSettingsAsync();
+            settings.Language = newLanguage;
+            CultureService.CurrentLanguage = newLanguage;
+            await _settingsService.SaveSettingsAsync(settings);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save language setting");
+        }
+    }
+
+    partial void OnIsFrenchChanged(bool value)
+    {
+        _ = SaveLanguageAsync(value);
     }
 
     /// <summary>

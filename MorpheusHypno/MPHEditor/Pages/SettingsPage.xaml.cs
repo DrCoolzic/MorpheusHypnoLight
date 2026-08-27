@@ -3,7 +3,8 @@ using MPHEditor.ViewModels;
 namespace MPHEditor.Pages;
 
 /// <summary>
-/// Settings page showing the application version and the connected device's firmware version.
+/// Settings page showing the application version, the connected device's firmware version,
+/// and configurable application settings such as the display language.
 /// </summary>
 public partial class SettingsPage : ContentPage
 {
@@ -19,6 +20,7 @@ public partial class SettingsPage : ContentPage
 
         if (BindingContext is SettingsViewModel viewModel)
         {
+            await viewModel.LoadLanguageAsync();
             await viewModel.LoadFirmwareVersionAsync();
         }
     }
