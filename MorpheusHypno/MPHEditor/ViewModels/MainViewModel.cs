@@ -230,6 +230,7 @@ public partial class MainViewModel : ObservableObject
         Sequences = value is not null
             ? new ObservableCollection<MPHSequence>(value.SequenceItems)
             : [];
+        _logger.LogInformation($"SelectedCollectionChanged: {value?.DirName}");
         SelectedSequence = null;
     }
 
@@ -247,6 +248,8 @@ public partial class MainViewModel : ObservableObject
 
         if (value is not null)
             value.IsExpanded = true;
+        
+        _logger.LogInformation($"SelectedSequenceChanged: {value?.DisplayName}");
     }
 
 

@@ -26,6 +26,7 @@ public partial class EditPage : ContentPage
         _sequencePlayerService = sequencePlayerService;
         _bleService = bleService;
         BindingContext = viewModel;
+        _logger.LogInformation("EditPage created successfully");
     }
 
     protected override async void OnAppearing()
