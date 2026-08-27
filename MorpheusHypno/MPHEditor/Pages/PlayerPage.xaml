@@ -36,7 +36,7 @@
                 <!--Title-->
                 <Label Grid.Row="0"
                        Text="{Binding Name}"
-                       FontSize="20" FontAttributes="Bold" HorizontalOptions="Start" Margin="0,5,0,15"
+                       FontSize="24" FontAttributes="Bold" HorizontalOptions="Start" Margin="0,5,0,15"
                        VerticalOptions="Center" />
 
                 <!--Metadata (Author, Version, CreatedAt) - only visible if at least one has a value-->

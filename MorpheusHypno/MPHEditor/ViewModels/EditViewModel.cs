@@ -493,13 +493,12 @@ public partial class EditViewModel : ObservableObject
             MphSequence.Metadata.Name = Sequence.Name;
             if (double.TryParse(Sequence.Version, out var version))
                 MphSequence.Metadata.Version = (float)version;
-            // MphSequence.Metadata.LastUpdated = DateTime.Now;
             Sequence.LastUpdated = DateTime.Now;
 
             await _mes.SaveMPHSequencesAsync(MphSequence.DirPath, MphSequence);
             MphSequence.IsModified = false;
             OnPropertyChanged(nameof(SequenceName));
-            // OnPropertyChanged(nameof(SequenceLastUpdatedFormatted));
+            OnPropertyChanged(nameof(SequenceLastUpdatedFormatted));
             _logger.LogInformation("Sequence saved to {DirPath}", MphSequence.DirPath);
         }
         catch (Exception ex)
