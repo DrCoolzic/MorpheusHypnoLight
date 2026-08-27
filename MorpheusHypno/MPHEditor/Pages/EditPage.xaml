@@ -133,10 +133,10 @@
                 <ImageButton Grid.Column="9" Source="load.png" Command="{Binding LoadStepCommand}" Padding="4"
                             IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
                             ToolTipProperties.Text="Load step" />
-                <ImageButton Grid.Column="10" Source="insert.png" Command="{Binding InsertStepCommand}"
+                <ImageButton Grid.Column="10" Source="insert.png" Command="{Binding InsertStepCommand}" Padding="2"
                              IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
                              ToolTipProperties.Text="Insert step" />
-                <ImageButton Grid.Column="11" Source="append.png" Command="{Binding AppendStepCommand}"
+                <ImageButton Grid.Column="11" Source="append.png" Command="{Binding AppendStepCommand}" Padding="2"
                              IsEnabled="{Binding CanEditStructure}" Style="{StaticResource EditStepButtonStyle}"
                              ToolTipProperties.Text="Append step" />
                 <ImageButton Grid.Column="12" Source="delete.png" Command="{Binding DeleteStepCommand}" Padding="5"
@@ -185,7 +185,7 @@
                              Source="{Binding WifiIcon}" IsVisible="{Binding IsConnected}"
                              Command="{Binding ToggleWifiCommand}"
                              ToolTipProperties.Text="{Binding WifiStatusMessage}" />
-                <ImageButton Grid.Column="11" Style="{StaticResource EditStepButtonStyle}" Padding="3"
+                <ImageButton Grid.Column="11" Style="{StaticResource EditStepButtonStyle}" Padding="3" Margin="0,0,5,0"
                              Source="{Binding BleIcon}" Command="{Binding ToggleBleCommand}"
                              ToolTipProperties.Text="Toggle BLE" />
             </Grid>
@@ -209,6 +209,7 @@
                     DragStartedCommand="{Binding TimelineDragStartedCommand}"
                     DragCompletedCommand="{Binding TimelineDragCompletedCommand}"
                     HorizontalOptions="Fill"
+                    Margin="0,0,5,0"
                     VerticalOptions="Fill" />
             </Grid>
         </VerticalStackLayout>

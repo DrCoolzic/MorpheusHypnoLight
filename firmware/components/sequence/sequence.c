@@ -386,6 +386,8 @@ esp_err_t sequence_replace_step(uint32_t step_index,
 
   taskENTER_CRITICAL(&sequence_lock);
   const bool was_playing = sequence_playing;
+  const bool was_paused = sequence_paused;
+  const uint32_t current_elapsed_ms = sequence_elapsed_ms;
   const bool is_realtime = sequence_realtime;
   if (step_index >= sequence_step_count) {
     taskEXIT_CRITICAL(&sequence_lock);
@@ -416,6 +418,19 @@ esp_err_t sequence_replace_step(uint32_t step_index,
     const esp_err_t error = apply_step(step_index);
     if (error != ESP_OK) {
       return error;
+    }
+
+    const esp_err_t offset_error =
+        apply_step_offset(step_index, current_elapsed_ms);
+    if (offset_error != ESP_OK) {
+      return offset_error;
+    }
+
+    if (was_paused) {
+      for (uint8_t oscillator_id = 0; oscillator_id < OSCILLATOR_COUNT;
+           oscillator_id++) {
+        led_engine_pause_modulators(oscillator_id);
+      }
     }
   }
 
