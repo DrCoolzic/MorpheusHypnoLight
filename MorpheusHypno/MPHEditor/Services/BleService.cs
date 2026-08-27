@@ -11,7 +11,8 @@ using Plugin.BLE.Abstractions.EventArgs;
 namespace MPHEditor.Services;
 
 /// <summary>
-/// Service for managing Bluetooth Low Energy (BLE) communications with Morpheus HypnoLight devices.
+/// Service for managing Morpheus HypnoLight device communications.
+/// Routes commands over Wi-Fi when a Wi-Fi command channel is active, otherwise over Bluetooth Low Energy (BLE).
 /// Handles device discovery, connection management, and command transmission.
 /// </summary>
 public class BleService : IBleService

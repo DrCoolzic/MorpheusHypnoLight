@@ -491,7 +491,7 @@ public partial class EditViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Debounce delay before sending an UpdateStep BLE command.
+    /// Debounce delay before sending an UpdateStep command.
     /// </summary>
     private const int StepUpdateDebounceMs = 300;
 
@@ -507,7 +507,7 @@ public partial class EditViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Schedules a debounced BLE UpdateStep command for the current step.
+    /// Schedules a debounced UpdateStep command for the current step.
     /// Only sends when the device has an active session (Play or Pause, not Stop).
     /// </summary>
     /// <param name="seekAfterUpdate">If true, sends a Seek command after the update to resync firmware position.</param>
@@ -533,18 +533,18 @@ public partial class EditViewModel : ObservableObject
             await Task.Delay(StepUpdateDebounceMs, token);
             if (token.IsCancellationRequested) return;
             await _bleService.UpdateStepAsync(stepIndex, step);
-            _logger.LogInformation("BLE UpdateStep sent for step {Index}", stepIndex);
+            _logger.LogInformation("{Transport} UpdateStep sent for step {Index}", _bleService.IsWifiTransportActive ? "WiFi" : "BLE", stepIndex);
 
             if (seekAfter)
             {
                 await _bleService.SeekAsync((int)positionMs);
-                _logger.LogInformation("BLE Seek sent to {PositionMs}ms after step update", (int)positionMs);
+                _logger.LogInformation("{Transport} Seek sent to {PositionMs}ms after step update", _bleService.IsWifiTransportActive ? "WiFi" : "BLE", (int)positionMs);
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error sending BLE UpdateStep for step {Index}", stepIndex);
+            _logger.LogError(ex, "Error sending UpdateStep for step {Index}", stepIndex);
         }
     }
 
@@ -693,7 +693,7 @@ public partial class EditViewModel : ObservableObject
                     try
                     {
                         await _bleService.UpdateStepAsync(_currentStepIndex, CurrentStep);
-                        _logger.LogInformation("BLE UpdateStep sent before play for step {Index}", _currentStepIndex);
+                        _logger.LogInformation("{Transport} UpdateStep sent before play for step {Index}", _bleService.IsWifiTransportActive ? "WiFi" : "BLE", _currentStepIndex);
                     }
                     catch (Exception ex)
                     {
