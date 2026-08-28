@@ -23,6 +23,7 @@
             <RowDefinition Height="auto" />
             <RowDefinition Height="auto" />
             <RowDefinition Height="auto" />
+            <RowDefinition Height="auto" />
         </Grid.RowDefinitions>
 
         <!-- Display Sequence Info -->
@@ -32,30 +33,31 @@
                 StrokeShape="RoundRectangle 10"
                 BackgroundColor="#303030"
                 Padding="0" Margin="10,10,10,0" >
-            <Grid RowDefinitions="auto,auto,auto, *" Padding="10" ColumnDefinitions="2*">
+            <Grid RowDefinitions="auto,auto,auto, auto, *" Padding="10" ColumnDefinitions="2*">
                 <!--Title-->
                 <Label Grid.Row="0"
                        Text="{Binding Name}"
                        FontSize="24" FontAttributes="Bold" HorizontalOptions="Start" Margin="0,5,0,15"
                        VerticalOptions="Center" />
 
-                <!--Metadata (Author, Version, CreatedAt) - only visible if at least one has a value-->
+                <!--Metadata (Author, Version) - only visible if at least one has a value-->
                 <HorizontalStackLayout Grid.Row="1" IsVisible="{Binding HasMetadata}" Margin="0,0,0,5">
                     <Label Text="Author:" FontAttributes="Bold" IsVisible="{Binding Author, Converter={StaticResource StringToBoolConverter}}" Margin="0,0,5,0"/>
                     <Label Text="{Binding Author}" IsVisible="{Binding Author, Converter={StaticResource StringToBoolConverter}}" Margin="0,0,15,0"/>
-
                     <Label Text="Version:" FontAttributes="Bold" IsVisible="{Binding Version, Converter={StaticResource StringToBoolConverter}}" Margin="0,0,5,0"/>
                     <Label Text="{Binding Version}" IsVisible="{Binding Version, Converter={StaticResource StringToBoolConverter}}" Margin="0,0,15,0"/>
-
+                </HorizontalStackLayout>
+                
+                <!--Metadata (CreatedAt, LastUpdated) - only visible if at least one has a value-->
+                <HorizontalStackLayout Grid.Row="2" IsVisible="{Binding HasMetadata}" Margin="0,0,0,5">
                     <Label Text="Created:" FontAttributes="Bold" IsVisible="{Binding CreatedAt, Converter={StaticResource NullToBoolConverter}}" Margin="0,0,5,0"/>
                     <Label Text="{Binding FormattedCreatedAt}" IsVisible="{Binding CreatedAt, Converter={StaticResource NullToBoolConverter}}" Margin="0,0,15,0"/>
-
                     <Label Text="Updated:" FontAttributes="Bold" IsVisible="{Binding LastUpdated, Converter={StaticResource NullToBoolConverter}}" Margin="0,0,5,0"/>
                     <Label Text="{Binding FormattedLastUpdated}" IsVisible="{Binding LastUpdated, Converter={StaticResource NullToBoolConverter}}"/>
                 </HorizontalStackLayout>
 
                 <!-- Time, Audio, Rating -->
-                <Grid Grid.Row="2" RowSpacing="5"
+                <Grid Grid.Row="3" RowSpacing="5"
                       ColumnDefinitions="70, 30, *, 30, 30"
                       RowDefinitions="auto,auto,auto">
                     <Label Grid.Row="0" Grid.Column="0" HorizontalOptions="Start"
@@ -86,7 +88,7 @@
                 </Grid>
 
                 <!-- Detail -->
-                <ScrollView Grid.Row="3">
+                <ScrollView Grid.Row="4">
                     <Label Grid.Row="0" FormattedText="{Binding Detail, Converter={StaticResource HtmlToFormattedStringConverter}}" Margin="0,20,0,0" />
                 </ScrollView>
             </Grid>
