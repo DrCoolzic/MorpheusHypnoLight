@@ -1,6 +1,6 @@
 # MorpheusHypno - Progress Notes
 
-Last updated: 2026-08-24
+Last updated: 2026-08-27
 
 ## Session summary (Editor/Player mode + MainPage UI)
 
@@ -580,3 +580,47 @@ Completed
 
 .NET solution builds successfully for both `net10.0-windows10.0.19041.0` and `net10.0-android`.
 Firmware builds and has been flashed; OTA update is validated on real ESP32-S3 hardware.
+
+## Session 2026-08-26: SettingsPage et setting Language
+
+### Completed
+
+1. **SettingsPage accessible depuis le hamburger menu :**
+   - `MPHEditor/Pages/SettingsPage.xaml` et `SettingsPage.xaml.cs` : page affichant la version de l'application et la version du firmware du périphérique connecté.
+   - `MPHEditor/ViewModels/SettingsViewModel.cs` : injection de `ISettingsService`, récupération de la version du programme et du firmware, chargement/sauvegarde du paramètre de langue.
+   - `MPHEditor/AppShell.xaml` : ajout de l'entrée "Settings" dans le menu flyout.
+   - `MPHEditor/MauiProgram.cs` : enregistrement `SettingsPage` et `SettingsViewModel` dans le DI.
+
+2. **Paramètre de langue persistant :**
+   - `MPHCore/Models/MPHAppSettings.cs` : ajout de la propriété `Language` (`"en"` / `"fr"`, défaut `"en"`).
+   - `MPHCore/Localization/CultureService.cs` : nouvelle classe statique `CurrentLanguage` pour permettre aux modèles d'accéder à la langue sans injection.
+   - `MPHEditor/ViewModels/MainViewModel.cs` : initialisation de `CultureService.CurrentLanguage` depuis les settings au démarrage.
+   - `MPHEditor/ViewModels/SettingsViewModel.cs` : `LoadLanguageAsync` / `SaveLanguageAsync` synchronisent `CultureService.CurrentLanguage`.
+
+3. **Utilisation de la langue dans les modèles :**
+   - `MPHCore/Models/MPHElements.cs` : `DisplaySummary` et `DisplayDetail` utilisent `CultureService.CurrentLanguage` au lieu de `"en"` en dur, avec fallback sur la première valeur non vide.
+   - `MPHEditor/Pages/SettingsPage.xaml` : switch `IsFrench` (TwoWay) lié à `SettingsViewModel`, label `SelectedLanguage`, et message indiquant qu'un redémarrage est nécessaire pour que le nouveau langage prenne plein effet.
+
+### Build status
+
+Build `net10.0-android` validé sans erreur.
+
+## Session 2026-08-27: EditPage fixes et timing de lecture
+
+### Completed
+
+1. **Champ `Updated` rafraîchi à la sauvegarde d'une séquence :**
+   - `MPHEditor/ViewModels/EditViewModel.cs` : `SaveSequenceAsync` déclenche maintenant `OnPropertyChanged(nameof(SequenceLastUpdatedFormatted))` après l'affectation de `Sequence.LastUpdated = DateTime.Now`. Auparavant la date était bien sauvée mais l'UI du label `Updated` ne se rafraîchissait pas.
+
+2. **Amélioration de la réactivité du StepEditor pendant la lecture :**
+   - `MPHEditor/Services/SequencePlayerService.cs` : `ContinueTimerAsync` passe de `Task.Delay(100)` à `Task.Delay(50)`, ce qui double la fréquence de mise à jour de `CurrentPosition` (20 Hz). Le `StepEditor` suit désormais beaucoup plus vite le step actuel joué par le firmware.
+   - Diagnostic confirmé : le firmware avance les steps de manière autonome (`sequence_tick` toutes les 10 ms, `apply_step` met à jour les LEDs). L'application n'envoie pas de commande OSC au changement de step : `SetCurrentStepIndex` déclenche juste `OnPropertyChanged(nameof(CurrentStep))`, ce qui fait `StepEditor.RebuildEditor()` et affiche les nouveaux oscillateurs. La commande `StepChangedCommand` n'est levée que quand l'utilisateur modifie manuellement un oscillateur.
+
+### Remarques / idées à conserver
+
+- Optimisation possible du `StepEditor` : éviter le `RebuildEditor()` complet (re-création des 5 `OscillatorEditor`) à chaque changement de step, et mettre à jour les contrôles existants en place.
+- Le timer pourrait être descendu plus bas si nécessaire, mais attention à la charge CPU du rebuild à chaque tick.
+
+### Build status
+
+Build `net10.0-android` validé à la fin de la session (après les changements sur `EditViewModel` et `SequencePlayerService`).
