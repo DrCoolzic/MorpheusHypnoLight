@@ -1,4 +1,4 @@
-# Software Architecture
+# Firmware Architecture
 
 ## Overview
 
