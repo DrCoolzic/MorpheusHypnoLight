@@ -1,4 +1,4 @@
-# Morpheus HypnoLight
+# MorpheusHypnoLight
 
 A low-cost Audio-Visual Stimulation (AVS) / Flicker Light Stimulation (FLS) device built around an ESP32-S3.
 
@@ -8,14 +8,10 @@ The device uses rhythmic light variation to influence brain activity and induce 
 
 ```text
 MorpheusHypnoLight/
+├── Applications/               # NetMaui Application-specific code and configurations
 ├── doc/                        # Project documentation
-│   ├── MHLSpecification.md     # Product specification and features
-│   ├── HardwarePrototype.md    # Prototype hardware, pinout, wiring, power budget
-│   ├── SoftwareArchitecture.md # Firmware architecture and component design
-│   ├── SoftwareSetup.md        # ESP-IDF + VS Code installation guide
-│   └── images/                 # Diagrams, schematics, photos
-├── firmware/                   # ESP-IDF firmware project
-├── sim/                        # Simulation and PC-side tools
+├── Firmware/                   # ESP-IDF firmware project
+├── Hardware/                   # Hardware designs and schematics
 └── .venv/                      # Python virtual environment (for PC-side tools)
 ```
 
