@@ -17,10 +17,10 @@
 
 /** @brief Hard-coded firmware version reported by the 0x50 GET_VERSION command.
  */
-#define MHL_FIRMWARE_VERSION_MAJOR 0U
-#define MHL_FIRMWARE_VERSION_MINOR 1U
+#define MHL_FIRMWARE_VERSION_MAJOR 1U
+#define MHL_FIRMWARE_VERSION_MINOR 0U
 #define MHL_FIRMWARE_VERSION_PATCH 0U
-#define MHL_FIRMWARE_VERSION_BUILD 0U
+#define MHL_FIRMWARE_VERSION_BUILD 1U
 
 const char *mhl_get_version_str(void) {
   static char version[32];

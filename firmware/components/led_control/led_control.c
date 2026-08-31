@@ -65,7 +65,8 @@ static float led_control_global_brightness =
 
 /** @brief GPIO mapping indexed by fixed oscillator ID. */
 static const int led_control_gpios[LED_CONTROL_OSCILLATOR_COUNT] = {
-    4, 5, 6, 7, 15,
+    // 4, 5, 6, 7, 15,
+    6, 7, 4, 5, 15,
 };
 
 /**
