@@ -10,8 +10,8 @@
  * attached Noctua fan is inaudible below 50% duty, barely audible at 70%,
  * and only slightly audible above 70-80%.
  *
- *   - Below 35 degC:        fan off.
- *   - 35 to 55 degC:        fan duty ramps linearly from 0% to 100%.
+ *   - Below 32 degC:        fan off.
+ *   - 32 to 55 degC:        fan duty ramps linearly from 0% to 100%.
  *   - 55 to 65 degC:        fan stays at 100% duty.
  *   - Above 65 degC:        fan stays at 100% duty and the LED global
  *                           brightness is progressively reduced as an
@@ -28,9 +28,9 @@
  *
  * Starts a periodic timer that samples the TMP36 sensor and, while
  * automatic mode is enabled, drives the fan speed and LED brightness safety
- * factor from the measured temperature. Automatic mode is disabled by
- * default so manual fan/brightness commands behave exactly as before until
- * explicitly enabled.
+ * factor from the measured temperature. Automatic mode is enabled by
+ * default, since it is the normal operating mode; a manual fan speed
+ * command implicitly disables it (see thermal_control_set_auto()).
  *
  * @return ESP_OK on success; otherwise, an error from the underlying driver
  *         or timer creation call.

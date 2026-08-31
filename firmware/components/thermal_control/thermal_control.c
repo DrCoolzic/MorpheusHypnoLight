@@ -18,7 +18,7 @@
 static const char *TAG = "thermal_control";
 
 /** @brief Temperature below which the fan is fully stopped. */
-#define THERMAL_FAN_OFF_C 35.0f
+#define THERMAL_FAN_OFF_C 32.0f
 
 /** @brief Temperature at which the fan reaches 100% duty cycle. */
 #define THERMAL_FAN_FULL_SPEED_C 55.0f
@@ -48,8 +48,11 @@ static const char *TAG = "thermal_control";
 /** @brief Serialized access to the shared thermal control state below. */
 static portMUX_TYPE thermal_control_lock = portMUX_INITIALIZER_UNLOCKED;
 
-/** @brief True while the automatic fan/brightness curve is active. */
-static bool thermal_control_auto_enabled = false;
+/** @brief True while the automatic fan/brightness curve is active.
+ *
+ * Enabled by default: automatic thermal management is the normal operating
+ * mode, so the app and other callers do not need to explicitly turn it on. */
+static bool thermal_control_auto_enabled = true;
 
 /** @brief User-requested baseline brightness, before any safety scaling. */
 static float thermal_control_user_brightness =
@@ -88,8 +91,8 @@ static float thermal_control_fan_duty_for_temperature(float temperature_c) {
  * @return Multiplicative safety factor in the normalized range
  *         [THERMAL_BRIGHTNESS_SAFETY_MIN_FACTOR, 1.0].
  */
-static float thermal_control_brightness_factor_for_temperature(
-    float temperature_c) {
+static float
+thermal_control_brightness_factor_for_temperature(float temperature_c) {
   if (temperature_c <= THERMAL_BRIGHTNESS_SAFETY_START_C) {
     return 1.0f;
   }
@@ -97,8 +100,8 @@ static float thermal_control_brightness_factor_for_temperature(
     return THERMAL_BRIGHTNESS_SAFETY_MIN_FACTOR;
   }
 
-  const float span = THERMAL_BRIGHTNESS_SAFETY_FLOOR_C -
-                      THERMAL_BRIGHTNESS_SAFETY_START_C;
+  const float span =
+      THERMAL_BRIGHTNESS_SAFETY_FLOOR_C - THERMAL_BRIGHTNESS_SAFETY_START_C;
   const float progress =
       (temperature_c - THERMAL_BRIGHTNESS_SAFETY_START_C) / span;
 
@@ -131,7 +134,8 @@ static void thermal_control_timer_callback(void *arg) {
     return;
   }
 
-  const float fan_duty = thermal_control_fan_duty_for_temperature(temperature_c);
+  const float fan_duty =
+      thermal_control_fan_duty_for_temperature(temperature_c);
   ESP_ERROR_CHECK(fan_control_set_speed(fan_duty));
 
   const float brightness_factor =
@@ -151,8 +155,8 @@ esp_err_t thermal_control_init(void) {
     return error;
   }
 
-  return esp_timer_start_periodic(
-      thermal_control_timer, (uint64_t)THERMAL_SAMPLE_PERIOD_MS * 1000ULL);
+  return esp_timer_start_periodic(thermal_control_timer,
+                                  (uint64_t)THERMAL_SAMPLE_PERIOD_MS * 1000ULL);
 }
 
 esp_err_t thermal_control_set_auto(bool enabled) {
@@ -160,7 +164,8 @@ esp_err_t thermal_control_set_auto(bool enabled) {
   thermal_control_auto_enabled = enabled;
   taskEXIT_CRITICAL(&thermal_control_lock);
 
-  ESP_LOGI(TAG, "Automatic thermal control %s", enabled ? "enabled" : "disabled");
+  ESP_LOGI(TAG, "Automatic thermal control %s",
+           enabled ? "enabled" : "disabled");
   return ESP_OK;
 }
 
@@ -183,9 +188,10 @@ esp_err_t thermal_control_set_user_brightness(float brightness) {
   const float temperature_c = thermal_control_last_temperature_c;
   taskEXIT_CRITICAL(&thermal_control_lock);
 
-  const float brightness_factor = auto_enabled
-      ? thermal_control_brightness_factor_for_temperature(temperature_c)
-      : 1.0f;
+  const float brightness_factor =
+      auto_enabled
+          ? thermal_control_brightness_factor_for_temperature(temperature_c)
+          : 1.0f;
 
   return led_control_set_global_brightness(brightness * brightness_factor);
 }

@@ -10,9 +10,11 @@
 #include <string.h>
 
 #include "esp_err.h"
+#include "fan_control.h"
 #include "led_control.h"
 #include "ota_manager.h"
 #include "sequence.h"
+#include "thermal_control.h"
 #include "wifi_manager.h"
 
 /** @brief Hard-coded firmware version reported by the 0x50 GET_VERSION command.
@@ -98,6 +100,8 @@ void command_dispatch_process(void *reply_ctx,
   bool send_wifi_status = false;
   uint8_t version_payload[6];
   bool send_version_status = false;
+  uint8_t thermal_status_payload[6];
+  bool send_thermal_status = false;
 
   switch (op) {
   case 0x01U: /* PLAY */
@@ -336,6 +340,20 @@ void command_dispatch_process(void *reply_ctx,
     break;
   }
 
+  case 0x51U: { /* GET_THERMAL_STATUS */
+    const int16_t temperature_c_x10 =
+        (int16_t)(thermal_control_get_last_temperature_c() * 10.0f);
+    const uint16_t fan_rpm = (uint16_t)fan_control_get_rpm();
+    thermal_status_payload[0] = 0x51U;
+    thermal_status_payload[1] = 0x00U;
+    thermal_status_payload[2] = (uint8_t)(temperature_c_x10 & 0xFFU);
+    thermal_status_payload[3] = (uint8_t)((temperature_c_x10 >> 8) & 0xFFU);
+    thermal_status_payload[4] = (uint8_t)(fan_rpm & 0xFFU);
+    thermal_status_payload[5] = (uint8_t)((fan_rpm >> 8) & 0xFFU);
+    send_thermal_status = true;
+    break;
+  }
+
   default:
     result = 0x01U;
     break;
@@ -345,6 +363,8 @@ void command_dispatch_process(void *reply_ctx,
     reply(reply_ctx, wifi_status_payload, sizeof(wifi_status_payload));
   } else if (send_version_status) {
     reply(reply_ctx, version_payload, sizeof(version_payload));
+  } else if (send_thermal_status) {
+    reply(reply_ctx, thermal_status_payload, sizeof(thermal_status_payload));
   } else {
     const uint8_t status[2] = {op, result};
     reply(reply_ctx, status, sizeof(status));

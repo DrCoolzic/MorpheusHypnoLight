@@ -100,6 +100,7 @@ opcode and is followed by the opcode-specific payload.
 | `0x41` | `OTA_CHUNK` | 4 bytes: offset (uint32 LE) + data | Write the next image bytes at the given offset. |
 | `0x42` | `OTA_COMMIT` | none | Validate the received image, set it as the next boot partition, and restart. |
 | `0x50` | `GET_VERSION` | none | Request the firmware version as 4 bytes (major.minor.patch.build). |
+| `0x51` | `GET_THERMAL_STATUS` | none | Request the current TMP36 temperature and fan tachometer speed. Intended to be polled periodically by the app (e.g. once a minute) rather than pushed by the firmware. |
 
 Every `*_START` command resets the corresponding transfer state. The central should send
 chunks in increasing offset order. GATT writes are acknowledged at the ATT level, so no
@@ -108,7 +109,7 @@ additional per-fragment acknowledgement is used.
 ### Status Notifications
 
 The status characteristic emits a 2-byte notification after each command completes (except
-`WIFI_GET_STATUS` and `GET_VERSION`, see below):
+`WIFI_GET_STATUS`, `GET_VERSION`, and `GET_THERMAL_STATUS`, see below):
 
 | Byte | Meaning |
 | --- | --- |
@@ -146,6 +147,21 @@ payload:
 | 3 | Minor version. |
 | 4 | Patch version. |
 | 5 | Build version. |
+
+### Thermal Status Reply
+
+`GET_THERMAL_STATUS` (`0x51`) returns a 6-byte status payload:
+
+| Byte | Meaning |
+| --- | --- |
+| 0 | `0x51`: echoed opcode. |
+| 1 | Result code: `0x00` success. |
+| 2-3 | Temperature in degrees Celsius, times 10, as a signed little-endian int16 (e.g. `235` means 23.5 degC). |
+| 4-5 | Fan speed in RPM, as an unsigned little-endian uint16. |
+
+The value reflects the most recent sample taken by the firmware's internal thermal control
+loop (`Firmware/components/thermal_control/thermal_control.c`), sampled every 2 seconds; it is
+not computed on demand.
 
 ### Full-Sequence Transfer Flow
 
