@@ -37,6 +37,7 @@
 #include "oscillator.h"
 #include "ota_manager.h"
 #include "sequence.h"
+#include "temp_sensor.h"
 #include "test.h"
 #include "test_sequence_compact_data.h"
 #include "wifi_manager.h"
@@ -192,6 +193,21 @@ static int cmd_fan_rpm(int argc, char **argv) {
   return 0;
 }
 
+static int cmd_temperature(int argc, char **argv) {
+  (void)argc;
+  (void)argv;
+
+  float temperature_c = 0.0f;
+  const esp_err_t error = temp_sensor_read_celsius(&temperature_c);
+  if (error != ESP_OK) {
+    printf("temp_sensor_read_celsius failed: %d\n", error);
+    return 1;
+  }
+
+  printf("Temperature: %.1f degC\n", (double)temperature_c);
+  return 0;
+}
+
 static int cmd_run_tests(int argc, char **argv) {
   (void)argc;
   (void)argv;
@@ -287,6 +303,12 @@ static void register_sequence_commands(void) {
           .help = "Show the last measured fan speed in RPM",
           .hint = NULL,
           .func = &cmd_fan_rpm,
+      },
+      {
+          .command = "temp",
+          .help = "Show the current temperature from the TMP36 sensor",
+          .hint = NULL,
+          .func = &cmd_temperature,
       },
       {
           .command = "tests",
@@ -387,6 +409,9 @@ void app_main(void) {
 
   ESP_LOGI(TAG, "Initializing fan control");
   ESP_ERROR_CHECK(fan_control_init());
+
+  ESP_LOGI(TAG, "Initializing temperature sensor");
+  ESP_ERROR_CHECK(temp_sensor_init());
 
   const esp_timer_create_args_t oscillator_timer_args = {
       .callback = oscillator_timer_callback,
