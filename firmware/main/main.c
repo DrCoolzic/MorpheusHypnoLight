@@ -40,6 +40,7 @@
 #include "temp_sensor.h"
 #include "test.h"
 #include "test_sequence_compact_data.h"
+#include "thermal_control.h"
 #include "wifi_manager.h"
 
 static const char *TAG = "sequence_demo";
@@ -153,9 +154,9 @@ static int cmd_brightness(int argc, char **argv) {
     return 1;
   }
 
-  const esp_err_t error = led_control_set_global_brightness(brightness);
+  const esp_err_t error = thermal_control_set_user_brightness(brightness);
   if (error != ESP_OK) {
-    printf("led_control_set_global_brightness failed: %d\n", error);
+    printf("thermal_control_set_user_brightness failed: %d\n", error);
     return 1;
   }
 
@@ -165,15 +166,25 @@ static int cmd_brightness(int argc, char **argv) {
 
 static int cmd_fan_speed(int argc, char **argv) {
   if (argc < 2) {
-    printf("Usage: fanspeed <0-100>\n");
+    printf("Usage: fanspeed <0-100>|auto\n");
+    printf("Automatic thermal control: %s\n",
+           thermal_control_is_auto() ? "on" : "off");
     return 1;
+  }
+
+  if (strcmp(argv[1], "auto") == 0) {
+    ESP_ERROR_CHECK(thermal_control_set_auto(true));
+    printf("Automatic thermal control enabled\n");
+    return 0;
   }
 
   const float percent = strtof(argv[1], NULL);
   if (!isfinite(percent) || percent < 0.0f || percent > 100.0f) {
-    printf("Fan speed must be between 0 and 100\n");
+    printf("Fan speed must be between 0 and 100, or 'auto'\n");
     return 1;
   }
+
+  ESP_ERROR_CHECK(thermal_control_set_auto(false));
 
   const esp_err_t error = fan_control_set_speed(percent / 100.0f);
   if (error != ESP_OK) {
@@ -402,8 +413,6 @@ static void start_advertising_blink(void) {
 void app_main(void) {
   ESP_LOGI(TAG, "Initializing LED hardware");
   ESP_ERROR_CHECK(led_control_init());
-  ESP_ERROR_CHECK(
-      led_control_set_global_brightness(0.8f)); /* limit eye strain */
   ESP_ERROR_CHECK(led_engine_init());
   ESP_ERROR_CHECK(led_control_all_off());
 
@@ -412,6 +421,11 @@ void app_main(void) {
 
   ESP_LOGI(TAG, "Initializing temperature sensor");
   ESP_ERROR_CHECK(temp_sensor_init());
+
+  ESP_LOGI(TAG, "Initializing thermal control loop");
+  ESP_ERROR_CHECK(thermal_control_init());
+  ESP_ERROR_CHECK(
+      thermal_control_set_user_brightness(0.8f)); /* limit eye strain */
 
   const esp_timer_create_args_t oscillator_timer_args = {
       .callback = oscillator_timer_callback,

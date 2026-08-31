@@ -10,7 +10,6 @@
 - [MIDI Mix \| Akai Professional](https://www.akaipro.com/midimix/)
 - [Alimentation 24V 5A 120W](https://www.amazon.fr/Alimentation-Adaptateur-Transformateur-Convertisseur-Surveillance/dp/B0FWRG2X67/ref=sr_1_7?th=1)
 - [5A DC-DC Step Down Power Supply Buck Module Converter Voltage Regulator 3.3V 5V 6V 9V 12V 18V 24V](https://fr.aliexpress.com/item/1005005921557535.html)
-- Spacer washers
 - [Using Temperature-Sensing Diodes with Remote Thermal Sensors](https://ww1.microchip.com/downloads/en/AppNotes/000001839A.pdf)
 - [EMC2101 Fan Controller](https://learn.adafruit.com/emc2101-fan-controller-and-temperature-sensor) [2N3904](https://fr.aliexpress.com/item/1005003384179636.html)
 - [TMP35/TMP36/TMP37 (Rev. H) Datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/TMP35_36_37.pdf)  - [TMP36GT9Z TO92](https://fr.aliexpress.com/item/1005009466938545.html)
