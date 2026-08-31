@@ -31,6 +31,7 @@
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "fan_control.h"
 #include "led_control.h"
 #include "led_engine.h"
 #include "oscillator.h"
@@ -161,6 +162,36 @@ static int cmd_brightness(int argc, char **argv) {
   return 0;
 }
 
+static int cmd_fan_speed(int argc, char **argv) {
+  if (argc < 2) {
+    printf("Usage: fanspeed <0-100>\n");
+    return 1;
+  }
+
+  const float percent = strtof(argv[1], NULL);
+  if (!isfinite(percent) || percent < 0.0f || percent > 100.0f) {
+    printf("Fan speed must be between 0 and 100\n");
+    return 1;
+  }
+
+  const esp_err_t error = fan_control_set_speed(percent / 100.0f);
+  if (error != ESP_OK) {
+    printf("fan_control_set_speed failed: %d\n", error);
+    return 1;
+  }
+
+  printf("Fan speed set to %.0f%%\n", (double)percent);
+  return 0;
+}
+
+static int cmd_fan_rpm(int argc, char **argv) {
+  (void)argc;
+  (void)argv;
+
+  printf("Fan speed: %lu RPM\n", (unsigned long)fan_control_get_rpm());
+  return 0;
+}
+
 static int cmd_run_tests(int argc, char **argv) {
   (void)argc;
   (void)argv;
@@ -244,6 +275,18 @@ static void register_sequence_commands(void) {
           .help = "Set global brightness multiplier (0.0 to 1.0)",
           .hint = "<brightness>",
           .func = &cmd_brightness,
+      },
+      {
+          .command = "fanspeed",
+          .help = "Set fan PWM duty cycle (0 to 100 percent)",
+          .hint = "<percent>",
+          .func = &cmd_fan_speed,
+      },
+      {
+          .command = "fanrpm",
+          .help = "Show the last measured fan speed in RPM",
+          .hint = NULL,
+          .func = &cmd_fan_rpm,
       },
       {
           .command = "tests",
@@ -341,6 +384,9 @@ void app_main(void) {
       led_control_set_global_brightness(0.8f)); /* limit eye strain */
   ESP_ERROR_CHECK(led_engine_init());
   ESP_ERROR_CHECK(led_control_all_off());
+
+  ESP_LOGI(TAG, "Initializing fan control");
+  ESP_ERROR_CHECK(fan_control_init());
 
   const esp_timer_create_args_t oscillator_timer_args = {
       .callback = oscillator_timer_callback,
