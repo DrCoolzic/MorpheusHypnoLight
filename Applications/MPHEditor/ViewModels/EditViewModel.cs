@@ -69,6 +69,10 @@ public partial class EditViewModel : ObservableObject
                 OnPropertyChanged(nameof(WifiStatusMessage));
             else if (e.PropertyName == nameof(MainViewModel.WifiNotConnected))
                 OnPropertyChanged(nameof(WifiNotConnected));
+            else if (e.PropertyName == nameof(MainViewModel.ThermalTemperatureText))
+                OnPropertyChanged(nameof(ThermalTemperatureText));
+            else if (e.PropertyName == nameof(MainViewModel.ThermalFanRpmText))
+                OnPropertyChanged(nameof(ThermalFanRpmText));
         };
 
         _sequencePlayerService.PlayerStateChanged += (_, state) =>
@@ -81,6 +85,8 @@ public partial class EditViewModel : ObservableObject
     public string WifiStatusMessage => _mvm.WifiStatusMessage;
     public ICommand ToggleWifiCommand => _mvm.ToggleWifiCommand;
     public bool WifiNotConnected => _mvm.WifiNotConnected;
+    public string ThermalTemperatureText => _mvm.ThermalTemperatureText;
+    public string ThermalFanRpmText => _mvm.ThermalFanRpmText;
 
     [ObservableProperty]
     public partial MPHSequence? MphSequence { get; set; }
