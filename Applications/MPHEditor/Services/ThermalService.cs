@@ -7,9 +7,9 @@ namespace MPHEditor.Services;
 public sealed class ThermalService : IThermalService, IDisposable
 {
     /// <summary>
-    /// Interval between two automatic polls, as requested: "environ toutes les minutes".
+    /// Interval between two automatic polls, as requested: "roughly every 30 seconds".
     /// </summary>
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Delay before retrying after a failed poll, shorter than <see cref="PollInterval"/> so

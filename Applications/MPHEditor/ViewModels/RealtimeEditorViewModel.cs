@@ -1,4 +1,5 @@
 using System.Threading;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,7 @@ public partial class RealtimeEditorViewModel : ObservableObject
     private readonly IBleService _bleService;
     private readonly ILogger<RealtimeEditorViewModel> _logger;
     private readonly ISettingsService _settingsService;
+    private readonly MainViewModel _mvm;
     private int _updateRequestId;
     private int _brightnessRequestId;
 
@@ -31,14 +33,64 @@ public partial class RealtimeEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsPlaying { get; set; }
 
-    public RealtimeEditorViewModel(IBleService bleService, ILogger<RealtimeEditorViewModel> logger, ISettingsService settingsService)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BleIcon))]
+    public partial bool IsConnected { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsConnecting { get; set; }
+
+    public object BleIcon => IsConnected ? "ble_on.png" : "ble_off.png";
+
+    // Wi-Fi status/icon/provisioning and thermal readings are owned by MainViewModel
+    // (singleton); simply forward its property changes so this page stays in sync.
+    public object WifiIcon => _mvm.WifiIcon;
+    public string WifiStatusMessage => _mvm.WifiStatusMessage;
+    public ICommand ToggleWifiCommand => _mvm.ToggleWifiCommand;
+    public bool WifiNotConnected => _mvm.WifiNotConnected;
+    public string ThermalTemperatureText => _mvm.ThermalTemperatureText;
+    public string ThermalFanRpmText => _mvm.ThermalFanRpmText;
+
+    public RealtimeEditorViewModel(IBleService bleService, ILogger<RealtimeEditorViewModel> logger, ISettingsService settingsService, MainViewModel mvm)
     {
         _bleService = bleService;
         _logger = logger;
         _settingsService = settingsService;
+        _mvm = mvm;
         CurrentStep = CreateSampleStep();
         Brightness = 80.0;
+
+        IsConnected = _bleService.IsConnected;
+        IsConnecting = _bleService.IsConnecting;
+        _bleService.ConnectedChanged += (_, isConnected) =>
+            MainThread.BeginInvokeOnMainThread(() => IsConnected = isConnected);
+        _bleService.ConnectingChanged += (_, isConnecting) =>
+            MainThread.BeginInvokeOnMainThread(() => IsConnecting = isConnecting);
+
+        _mvm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.WifiIcon))
+                OnPropertyChanged(nameof(WifiIcon));
+            else if (e.PropertyName == nameof(MainViewModel.WifiStatusMessage))
+                OnPropertyChanged(nameof(WifiStatusMessage));
+            else if (e.PropertyName == nameof(MainViewModel.WifiNotConnected))
+                OnPropertyChanged(nameof(WifiNotConnected));
+            else if (e.PropertyName == nameof(MainViewModel.ThermalTemperatureText))
+                OnPropertyChanged(nameof(ThermalTemperatureText));
+            else if (e.PropertyName == nameof(MainViewModel.ThermalFanRpmText))
+                OnPropertyChanged(nameof(ThermalFanRpmText));
+        };
+
         _ = LoadSequenceAsync();
+    }
+
+    [RelayCommand]
+    private async Task ToggleBleAsync()
+    {
+        if (IsConnected)
+            await _bleService.ForceDisconnectAsync();
+        else
+            await _bleService.ConnectAsync();
     }
 
     private async Task LoadSequenceAsync()

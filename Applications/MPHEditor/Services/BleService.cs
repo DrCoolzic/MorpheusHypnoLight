@@ -1235,11 +1235,14 @@ public class BleService : IBleService
         {
             try
             {
+                _logger.LogInformation("Sending GET_THERMAL_STATUS (Wi-Fi)");
                 var response = await _wifiCommandService.SendRawCommandAsync(0x51, []);
                 if (response.Length < 6 || response[0] != 0x51 || response[1] != 0x00)
                     throw new InvalidOperationException($"Unexpected GET_THERMAL_STATUS reply ({response.Length} bytes).");
 
                 var status = ThermalStatus.FromPayload(response);
+                _logger.LogInformation("Thermal status notification (Wi-Fi): temperature={temperature}C fanRpm={fanRpm}",
+                    status.TemperatureCelsius, status.FanRpm);
                 ThermalStatusChanged?.Invoke(this, status);
                 return status;
             }
