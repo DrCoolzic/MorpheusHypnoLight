@@ -1,6 +1,6 @@
 # MorpheusHypno - Progress Notes
 
-Last updated: 2026-08-27
+Last updated: 2026-08-31
 
 ## Session 2026-08-05: Editor/Player mode + MainPage UI
 
@@ -624,3 +624,96 @@ Build `net10.0-android` validé sans erreur.
 ### Build status
 
 Build `net10.0-android` validé à la fin de la session (après les changements sur `EditViewModel` et `SequencePlayerService`).
+
+## Session 2026-08-31: Fan control, temperature sensing, and automatic thermal management (firmware side)
+
+Goal: add active cooling (fan speed control + temperature readout) for the LED plate, and an
+automatic thermal protection loop, plus a way for the app to query temperature/fan speed.
+
+### 1. `fan_control` component
+
+- New `Firmware/components/fan_control/`: LEDC PWM output on `GPIO18` (25 kHz, dedicated
+  `LEDC_TIMER_1`/`LEDC_CHANNEL_5`) driving the fan speed, and a PCNT (hardware pulse counter)
+  unit on `GPIO17` counting tachometer edges, sampled once per second by an `esp_timer` to
+  compute RPM.
+- **Bug found and fixed**: `fanrpm` always returned 0 on hardware. Root cause: `pcnt_new_channel`
+  leaves the GPIO as a floating input; the fan's open-collector tachometer output needs a
+  pull-up. Fix: `gpio_set_pull_mode(FAN_CONTROL_TACHO_GPIO, GPIO_PULLUP_ONLY)` after channel
+  creation. The ESP32-S3's internal pull-up (~45 kOhm) was sufficient - no external resistor
+  needed.
+- Console commands `fanspeed <0-100>` and `fanrpm` added in `main.c`.
+- Validated on hardware: PWM speed control audibly/visibly works, RPM readout matches expected
+  behavior after the pull-up fix.
+
+### 2. `temp_sensor` component (TMP36)
+
+- New `Firmware/components/temp_sensor/`: reads a TMP36 analog sensor via the ADC1 oneshot
+  driver (`esp_adc`), 16-sample averaging, `adc_cali_curve_fitting` calibration, TMP36 transfer
+  function (`(mV - 500) / 10`).
+- **Design decision**: the sensor is wired to `GPIO8` (`ADC1_CH7`), not `GPIO16` (`ADC2_CH6`) as
+  originally planned, because the ESP32-S3 shares ADC2 with the Wi-Fi driver - ADC2 readings are
+  unreliable while Wi-Fi is active, which this firmware requires. User confirmed a spare wire was
+  already available on `GPIO8`.
+- Console command `temp` added.
+- Validated on hardware after rewiring: ~23.5 degC ambient, ~28.3 degC when touched by a finger -
+  readings consistent with reality (though the physical contact between the TMP36 and the
+  aluminum LED plate, via thermal pads, is not perfect).
+- Bench test: all LEDs at maximum brightness for ~10 minutes reached ~50 degC on the plate
+  (confirmed independently with a laser thermometer). Noctua fan noise: inaudible below 50%
+  duty, barely audible at 70%, only slightly audible above 70-80%.
+
+### 3. `thermal_control` component (automatic fan/brightness curve)
+
+- New `Firmware/components/thermal_control/`: ties `temp_sensor` + `fan_control` + `led_control`
+  together. A 2 s `esp_timer` samples the temperature and, while automatic mode is enabled, drives
+  the fan duty and a brightness safety factor.
+- Curve, tuned interactively with the user based on the bench test above:
+  - Below 32 degC: fan off (lowered from an initial 35 degC after testing showed the plate never
+    exceeded ~40-45 degC at full brightness).
+  - 32-55 degC: fan duty ramps linearly 0% -> 100%.
+  - 55-65 degC: fan at 100% duty.
+  - Above 65 degC: fan stays at 100%, LED global brightness is progressively reduced (factor 1.0
+    down to 0.3 by 80 degC). **This upper range is a conservative placeholder, not empirically
+    validated** - real LED/thermal behavior above 65 degC has not been measured yet.
+- Automatic mode is **enabled by default** (normal operating mode - the app should not need to
+  manage cooling explicitly). A manual `fanspeed <percent>` command disables it; `fanspeed auto`
+  re-enables it. Manual brightness changes (`bright`/`BRIGHTNESS` opcode) do not disable automatic
+  mode - `thermal_control_set_user_brightness()` treats the value as a baseline and keeps applying
+  the current safety factor on top of it.
+- `main.c`: `led_control_set_global_brightness(0.8f)` at boot replaced with
+  `thermal_control_set_user_brightness(0.8f)`; `bright` console command now routes through
+  `thermal_control` as well.
+
+### 4. BLE/Wi-Fi opcode to query temperature + fan RPM
+
+- `command_dispatch.c`: new opcode `0x51` `GET_THERMAL_STATUS` (no payload), returning a 6-byte
+  status payload (echoed opcode, result, temperature x10 as signed int16 LE, RPM as uint16 LE).
+  Works over both BLE and Wi-Fi/TCP (same dispatch core). Intended to be polled by the app
+  periodically (e.g. once a minute) rather than pushed by the firmware.
+- Documented in `doc/communication_protocol.md` (opcode table, Thermal Status Reply section).
+
+### 5. `Firmware/doc/FirmwareArchitecture.md` full rewrite
+
+The document was found to be significantly out of date (still described a since-removed `comms`
+component, listed only 6 of the 13 actual components, described an outdated production-mode LED
+blink pattern, etc.). Rewritten end to end: real repository layout, all 13 components (including
+`fan_control`/`temp_sensor`/`thermal_control` and the `ble`/`wifi_manager`/`command_tcp`/
+`command_dispatch`/`ota_manager` split that replaced `comms`), updated data-flow diagram, real
+FreeRTOS tasks/timers table, corrected Build Modes / Production Mode description, new Console
+Commands section, and a cleaned-up TBD section (removed already-implemented items, added the
+real remaining gaps: unvalidated >65 degC thermal curve, no watchdog, no calibration/factory
+settings persistence, app-side transport selection/TCP auth still pending).
+
+### Build status
+
+Firmware builds successfully (`idf.py build`) and all new console commands (`fanspeed`,
+`fanrpm`, `temp`) were validated on real ESP32-S3 hardware.
+
+### Not done yet
+
+- Thermal safety curve above 65 degC (brightness reduction) is unvalidated - needs longer bench
+  testing once the TMP36 is properly fixed to the plate.
+- TMP36 is not yet physically fixed/glued to the aluminum plate (still resting via thermal pads
+  during testing).
+- App-side (MPHEditor) support for `GET_THERMAL_STATUS` (periodic temperature/fan RPM polling and
+  display) - planned for the next session.
