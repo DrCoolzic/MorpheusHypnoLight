@@ -111,12 +111,21 @@ public partial class PlayerViewModel : ObservableObject
                 OnPropertyChanged(nameof(WifiIcon));
             else if (e.PropertyName == nameof(MainViewModel.WifiStatusMessage))
                 OnPropertyChanged(nameof(WifiStatusMessage));
+            else if (e.PropertyName == nameof(MainViewModel.WifiNotConnected))
+                OnPropertyChanged(nameof(WifiNotConnected));
+            else if (e.PropertyName == nameof(MainViewModel.ThermalTemperatureText))
+                OnPropertyChanged(nameof(ThermalTemperatureText));
+            else if (e.PropertyName == nameof(MainViewModel.ThermalFanRpmText))
+                OnPropertyChanged(nameof(ThermalFanRpmText));
         };
     }
 
     public object WifiIcon => _mvm.WifiIcon;
     public string WifiStatusMessage => _mvm.WifiStatusMessage;
     public ICommand ToggleWifiCommand => _mvm.ToggleWifiCommand;
+    public bool WifiNotConnected => _mvm.WifiNotConnected;
+    public string ThermalTemperatureText => _mvm.ThermalTemperatureText;
+    public string ThermalFanRpmText => _mvm.ThermalFanRpmText;
 
     #region SequencePlayerService Event Handlers
 

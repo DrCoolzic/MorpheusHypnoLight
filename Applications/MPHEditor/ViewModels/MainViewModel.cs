@@ -29,6 +29,7 @@ public partial class MainViewModel : ObservableObject
     private WifiStatus? _lastWifiStatus;
     private readonly IFirmwareUpdateService _firmwareUpdateService;
     private FirmwarePackage? _latestFirmwarePackage;
+    private readonly IThermalService _thermalService;
 
     public MainViewModel(
         ILogger<MainViewModel> logger,
@@ -37,6 +38,7 @@ public partial class MainViewModel : ObservableObject
         IMPHElementService mpHElementService,
         IEditorModeService editorModeService,
         IFirmwareUpdateService firmwareUpdateService,
+        IThermalService thermalService,
         ISettingsService settingsService)
     {
         _logger = logger;
@@ -45,7 +47,18 @@ public partial class MainViewModel : ObservableObject
         //_sequencePlayerService = sequencePlayerService;
         _mes = mpHElementService;
         _editorModeService = editorModeService;
+        _thermalService = thermalService;
         _settingsService = settingsService;
+
+        // Subscribe to thermal status updates (polled roughly once a minute by IThermalService).
+        _thermalService.ThermalStatusUpdated += (sender, status) =>
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                ThermalTemperatureText = $"{status.TemperatureCelsius:F1} \u00b0C";
+                ThermalFanRpmText = $"{status.FanRpm} RPM";
+            });
+        };
 
         IsEditorMode = _editorModeService.IsEditorMode;
         _editorModeService.PropertyChanged += (_, _) =>
@@ -127,7 +140,10 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WifiIcon))]
+    [NotifyPropertyChangedFor(nameof(WifiNotConnected))]
     public partial WifiState CurrentWifiState { get; set; } = WifiState.Disconnected;
+
+    public bool WifiNotConnected => CurrentWifiState == WifiState.Disconnected;
 
     /// <summary>
     /// Whether commands are actually being routed over Wi-Fi right now. This can be false
@@ -143,6 +159,12 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string WifiStatusMessage { get; set; } = "Wi-Fi: unknown";
+
+    [ObservableProperty]
+    public partial string ThermalTemperatureText { get; set; } = "-- \u00b0C";
+
+    [ObservableProperty]
+    public partial string ThermalFanRpmText { get; set; } = "-- RPM";
 
     [ObservableProperty]
     public partial Version? DeviceFirmwareVersion { get; set; }

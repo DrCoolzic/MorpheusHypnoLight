@@ -67,6 +67,8 @@ public partial class EditViewModel : ObservableObject
                 OnPropertyChanged(nameof(WifiIcon));
             else if (e.PropertyName == nameof(MainViewModel.WifiStatusMessage))
                 OnPropertyChanged(nameof(WifiStatusMessage));
+            else if (e.PropertyName == nameof(MainViewModel.WifiNotConnected))
+                OnPropertyChanged(nameof(WifiNotConnected));
         };
 
         _sequencePlayerService.PlayerStateChanged += (_, state) =>
@@ -78,6 +80,7 @@ public partial class EditViewModel : ObservableObject
     public object WifiIcon => _mvm.WifiIcon;
     public string WifiStatusMessage => _mvm.WifiStatusMessage;
     public ICommand ToggleWifiCommand => _mvm.ToggleWifiCommand;
+    public bool WifiNotConnected => _mvm.WifiNotConnected;
 
     [ObservableProperty]
     public partial MPHSequence? MphSequence { get; set; }
