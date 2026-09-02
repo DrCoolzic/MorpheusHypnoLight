@@ -107,6 +107,12 @@ public class BleService : IBleService
     /// </summary>
     public event EventHandler<WifiStatus>? WifiStatusChanged;
 
+    /// <summary>
+    /// Raised whenever a thermal status notification is received from the device, over
+    /// either transport.
+    /// </summary>
+    public event EventHandler<ThermalStatus>? ThermalStatusChanged;
+
 
     private bool _isConnecting = false;
     /// <summary>
@@ -729,6 +735,16 @@ public class BleService : IBleService
             return;
         }
 
+        // The firmware replies with a 6-byte payload for GET_THERMAL_STATUS (opcode 0x51).
+        if (data.Length == 6)
+        {
+            var thermalStatus = ThermalStatus.FromPayload(data);
+            _logger.LogInformation("Thermal status notification: temperature={temperature}C fanRpm={fanRpm}",
+                thermalStatus.TemperatureCelsius, thermalStatus.FanRpm);
+            ThermalStatusChanged?.Invoke(this, thermalStatus);
+            return;
+        }
+
         byte opcode = data[0];
         byte resultCode = data[1];
         _logger.LogInformation("Status notification: opcode=0x{opcode:X2} result=0x{resultCode:X2}", opcode, resultCode);
@@ -1204,6 +1220,58 @@ public class BleService : IBleService
         finally
         {
             WifiStatusChanged -= OnWifiStatus;
+        }
+    }
+
+    /// <summary>
+    /// Sends the <c>GET_THERMAL_STATUS</c> command (opcode <c>0x51</c>) over whichever
+    /// transport is currently active and awaits the resulting 6-byte thermal status reply.
+    /// Unlike Wi-Fi provisioning opcodes, this is a general status query and is therefore
+    /// eligible for Wi-Fi routing, falling back to BLE if the Wi-Fi send fails.
+    /// </summary>
+    public async Task<ThermalStatus> GetThermalStatusAsync()
+    {
+        if (_useWifiTransport && _wifiCommandService.IsConnected)
+        {
+            try
+            {
+                var response = await _wifiCommandService.SendRawCommandAsync(0x51, []);
+                if (response.Length < 6 || response[0] != 0x51 || response[1] != 0x00)
+                    throw new InvalidOperationException($"Unexpected GET_THERMAL_STATUS reply ({response.Length} bytes).");
+
+                var status = ThermalStatus.FromPayload(response);
+                ThermalStatusChanged?.Invoke(this, status);
+                return status;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Wi-Fi GET_THERMAL_STATUS failed, falling back to BLE");
+                SetWifiTransportActive(false);
+                await _wifiCommandService.DisconnectAsync();
+            }
+        }
+
+        if (!IsConnected || MHLCommandChannel is null)
+            throw new InvalidOperationException("BLE is not connected.");
+
+        var tcs = new TaskCompletionSource<ThermalStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnThermalStatus(object? sender, ThermalStatus status) => tcs.TrySetResult(status);
+
+        ThermalStatusChanged += OnThermalStatus;
+        try
+        {
+            _logger.LogInformation("Sending GET_THERMAL_STATUS");
+            await WriteBufferAsync(MHLCommandChannel, [0x51]);
+
+            var completed = await Task.WhenAny(tcs.Task, Task.Delay(COMMAND_STATUS_TIMEOUT_MS));
+            if (completed != tcs.Task)
+                throw new TimeoutException("No thermal status reply received for GET_THERMAL_STATUS.");
+
+            return await tcs.Task;
+        }
+        finally
+        {
+            ThermalStatusChanged -= OnThermalStatus;
         }
     }
 

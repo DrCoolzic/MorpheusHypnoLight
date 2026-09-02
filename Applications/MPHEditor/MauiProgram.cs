@@ -26,6 +26,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IWifiCommandService, WifiCommandService>();
         builder.Services.AddSingleton<IFirmwareUpdateService, FirmwareUpdateService>();
         builder.Services.AddSingleton<IBleService, BleService>();
+        builder.Services.AddSingleton<IThermalService, ThermalService>();
         builder.Services.AddSingleton<ISequencePlayerService, SequencePlayerService>();
         builder.Services.AddSingleton<MetadataService>();
         builder.Services.AddSingleton<IMPHElementService, MPHElementService>();

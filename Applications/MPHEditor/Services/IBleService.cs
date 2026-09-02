@@ -73,6 +73,14 @@ public interface IBleService
     event EventHandler<WifiStatus> WifiStatusChanged;
 
     /// <summary>
+    /// Raised whenever a thermal status notification (opcode <c>0x51</c> payload) is received
+    /// from the device, either unsolicited or as the direct reply to
+    /// <see cref="GetThermalStatusAsync"/>. Delivered over whichever transport (BLE or Wi-Fi)
+    /// is currently active. See <c>doc/communication_protocol.md</c>.
+    /// </summary>
+    event EventHandler<ThermalStatus> ThermalStatusChanged;
+
+    /// <summary>
     /// Raised whenever the actually active command transport switches between BLE and Wi-Fi
     /// (<see langword="true"/> when Wi-Fi is active). This can differ from the device-reported
     /// Wi-Fi connection state: the device may be connected to Wi-Fi while the app still uses
@@ -208,4 +216,12 @@ public interface IBleService
     /// </summary>
     /// <returns>The current Wi-Fi status reported by the device.</returns>
     Task<WifiStatus> GetWifiStatusAsync();
+
+    /// <summary>
+    /// Sends the <c>GET_THERMAL_STATUS</c> command (opcode <c>0x51</c>) and awaits the
+    /// resulting 6-byte thermal status reply. Routed over whichever transport (Wi-Fi or BLE)
+    /// is currently active, falling back to BLE if the Wi-Fi send fails.
+    /// </summary>
+    /// <returns>The current temperature and fan speed reported by the device.</returns>
+    Task<ThermalStatus> GetThermalStatusAsync();
 }
