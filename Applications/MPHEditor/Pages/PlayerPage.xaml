@@ -236,7 +236,7 @@
             <!-- Wi-Fi -->
             <ImageButton Grid.Column="8" Margin="0" WidthRequest="45" HeightRequest="48" Padding="3" VerticalOptions="Center"
                          Source="{Binding WifiIcon}" HorizontalOptions="End"
-                         IsVisible="{Binding IsConnected}"
+                         IsVisible="{Binding WifiConnected}"
                          Command="{Binding ToggleWifiCommand}"
                          ToolTipProperties.Text="{Binding WifiStatusMessage}"
                          BorderColor="Blue" BorderWidth="2" CornerRadius="5" BackgroundColor="#9999FF">

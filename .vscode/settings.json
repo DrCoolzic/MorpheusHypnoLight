@@ -27,7 +27,6 @@
   "idf.currentSetup": "C:\\esp\\v6.0.1\\esp-idf",
   "idf.sdkconfigFilePath": "D:/Projects/DreamMachine/MorpheusHypnoLight/firmware/sdkconfig",
   "idf.buildPath": "${workspaceFolder}/firmware/build",
-  "idf.buildPathWin": "${workspaceFolder}\\firmware\\build",
   "idf.customExtraVars": {},
   "clangd.path": "C:\\Espressif\\tools\\esp-clang\\esp-20.1.1_20250829\\esp-clang\\bin\\clangd.exe",
   "clangd.arguments": [
@@ -39,12 +38,12 @@
   "cmake.configureOnOpen": false,
   "idf.monitorPort": "COM8",
   "idf.flashType": "UART",
-  "idf.portWin": "COM3",
   "idf.openOcdConfigs": [
     "board/esp32s3-builtin.cfg"
   ],
   "C_Cpp.default.compileCommands": "${workspaceFolder}/firmware/build/compile_commands.json",
   "dotrush.roslyn.projectOrSolutionFiles": [
     "d:\\Projects\\DreamMachine\\MorpheusHypnoLight\\MorpheusHypno\\MorpheusHypno.sln"
-  ]
+  ],
+  "idf.port": "COM3"
 }

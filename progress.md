@@ -1,6 +1,6 @@
 # MorpheusHypno - Progress Notes
 
-Last updated: 2026-08-31
+Last updated: 2026-09-02
 
 ## Session 2026-08-05: Editor/Player mode + MainPage UI
 
@@ -717,3 +717,70 @@ Firmware builds successfully (`idf.py build`) and all new console commands (`fan
   during testing).
 - App-side (MPHEditor) support for `GET_THERMAL_STATUS` (periodic temperature/fan RPM polling and
   display) - planned for the next session.
+
+## Session 2026-09-02: App-side thermal status polling and display (MPHEditor)
+
+Goal: consume the firmware's `GET_THERMAL_STATUS` opcode (`0x51`, see previous session) from the
+app - periodic polling plus a small UI readout on every page.
+
+### 1. Transport layer
+
+- `MPHEditor/Services/ThermalStatus.cs`: new `ThermalStatus(TemperatureCelsius, FanRpm)` record
+  with `FromPayload(byte[])` decoding the 6-byte reply (temperature x10 signed int16 LE, RPM
+  uint16 LE).
+- `IBleService`/`BleService`: added `ThermalStatusChanged` event and `GetThermalStatusAsync()`.
+  `OnStatusCharacteristicUpdated` now also recognizes the 6-byte thermal payload (in addition to
+  the existing 2-byte status and 8-byte Wi-Fi status cases). `GetThermalStatusAsync` routes over
+  whichever transport is currently active (Wi-Fi via `SendRawCommandAsync`, falling back to BLE
+  on failure), with symmetric `Information`-level logging on both paths (the Wi-Fi branch was
+  initially silent - fixed same session after being flagged as surprising in the logs).
+
+### 2. `IThermalService` / `ThermalService`
+
+- New `MPHEditor/Services/IThermalService.cs` / `ThermalService.cs`, registered as a singleton in
+  `MauiProgram.cs`. Automatically starts/stops a polling loop based on
+  `IBleService.ConnectedChanged` (poll every 30 s - lowered from an initial 60 s by the user;
+  10 s retry delay on failure). Exposes `TemperatureCelsius`/`FanRpm`/`LastUpdated` via
+  `INotifyPropertyChanged`, a `ThermalStatusUpdated` event, and a `RefreshAsync()` for on-demand
+  queries outside the regular poll cadence.
+
+### 3. UI wiring (MainViewModel owns the values, other VMs forward them)
+
+- `MainViewModel`: injects `IThermalService`, subscribes to `ThermalStatusUpdated`, exposes
+  `ThermalTemperatureText`/`ThermalFanRpmText` (formatted strings, e.g. `"34.4 \u00b0C"` /
+  `"420 RPM"`). Also added `WifiNotConnected` (`CurrentWifiState == Disconnected`) used to hide
+  the BLE icon/`ActivityIndicator` on narrow layouts once Wi-Fi is active.
+- `EditViewModel`/`PlayerViewModel`/`RealtimeEditorViewModel`: forward
+  `ThermalTemperatureText`/`ThermalFanRpmText` (and, for `RealtimeEditorViewModel`, also
+  `WifiIcon`/`WifiStatusMessage`/`ToggleWifiCommand`/`WifiNotConnected` plus its own
+  `IsConnected`/`IsConnecting`/`BleIcon`/`ToggleBleCommand`, which that page didn't have before)
+  from the shared `MainViewModel` singleton via the existing `_mvm.PropertyChanged` forwarding
+  pattern.
+- `MainPage.xaml`: `Border` with temperature/RPM labels added to the bottom status row.
+- `PlayerPage.xaml`: same `Border` added to the player control row; BLE icon/`ActivityIndicator`
+  hidden via `WifiNotConnected` to save horizontal space on phones once Wi-Fi is active (kept
+  visible on `EditPage`/`MainPage`, which run on tablets/desktop with more room).
+- `EditPage.xaml`: same `Border` inserted before the Wi-Fi/BLE icons in the player controls row
+  (added one grid column, shifted the two icon columns by one).
+- `RealtimeEditorPage.xaml`: top row converted from `HorizontalStackLayout` to a `Grid` with a
+  flexible (`*`) column so the trailing thermal/Wi-Fi/BLE block stays pinned to the right edge
+  regardless of window width.
+
+### Diagnostic note
+
+- Right after implementing this, `GetThermalStatusAsync` consistently timed out with
+  `opcode=0x51 result=0x01` (2-byte reply) in the log. Root cause: the ESP32 was still running a
+  firmware build predating the `0x51` opcode, so `command_dispatch.c`'s `default:` branch (unknown
+  opcode -> `result = 0x01`) was firing. Not an app bug - resolved by reflashing the device with
+  the current firmware; confirmed working afterwards (`temperature=34.4C fanRpm=420` decoded
+  correctly over both BLE and Wi-Fi).
+
+### Build status
+
+Solution builds successfully for both `net10.0-windows10.0.19041.0` and `net10.0-android`.
+Thermal polling validated end-to-end on real hardware over both BLE and Wi-Fi transports.
+
+### Not done yet
+
+- No firmware-side automated test for `GET_THERMAL_STATUS` beyond manual validation.
+- Thermal display is read-only (no manual fan override exposed in the app UI yet).

@@ -17,21 +17,21 @@ MorpheusHypnoLight/
 
 ## Documentation
 
-|Document|What you will find|
-|--------|------------------|
-|[doc/MHLSpecification.md](doc/MHLSpecification.md)|Project objectives, features, LED architecture, oscillator design, sequence engine, real-time mode|
-|[doc/HardwarePrototype.md](doc/HardwarePrototype.md)|Bill of materials, power supply, power budget, thermal design, ESP32-S3 pinout, wiring, main/control electronics, enclosure|
-|[doc/SoftwareArchitecture.md](doc/SoftwareArchitecture.md)|Firmware layout, component responsibilities, data flow, build/flash instructions|
-|[doc/SoftwareSetup.md](doc/SoftwareSetup.md)|Step-by-step installation of ESP-IDF, VS Code extension, and Hello World flash|
+| Document                                                     | What you will find                                           |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| [MHLSpecification](doc/MHLSpecification.md)                  | Project objectives, features, LED architecture, oscillator design, sequence engine, real-time mode |
+| [HardwarePrototype](Hardware/prototype/doc/HardwarePrototype.md) | Bill of materials, power supply, power budget, thermal design, ESP32-S3 pinout, wiring, main/control electronics, enclosure |
+| [FirmwareArchitecture](Firmware/doc/FirmwareArchitecture.md) | Firmware layout, component responsibilities, data flow, build/flash instructions |
+| [SoftwareSetup](Firmware/doc/SoftwareSetup.md)               | Step-by-step installation of ESP-IDF, VS Code extension, and Hello World flash |
 
 ## Quick Start
 
-1. Set up the development environment: follow [doc/SoftwareSetup.md](doc/SoftwareSetup.md).
-2. Review the hardware prototype: [doc/HardwarePrototype.md](doc/HardwarePrototype.md).
-3. Build and flash the firmware from the `firmware/` directory:
+1. Set up the development environment: follow [SoftwareSetup](Firmware/doc/SoftwareSetup.md).
+2. Review the hardware prototype: [HardwarePrototype](Hardware/prototype/doc/HardwarePrototype.md).
+3. Build and flash the firmware from the `Firmware/` directory:
 
    ```bash
-   cd firmware
+   cd Firmware
    idf.py set-target esp32s3
    idf.py build
    idf.py -p PORT flash monitor

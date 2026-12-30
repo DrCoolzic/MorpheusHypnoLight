@@ -5,6 +5,8 @@ The prototype is built on a set of boards connected via QWIIC/STEMMA QT cables:
 - **Main electronics**: ESP32-S3-DevKitC-1, 3× PicoBuck LED converters, 9 LED groups, temperature sensor, fan, 2× DC-DC converters (for 5V and 12V)
 - **Control electronics**: 4× Adafruit NeoRotary 4 (I2C quad rotary encoder + NeoPixel ring), 1× I2C OLED display 128×64 SSD1306
 
+<img src="images/proto.jpg" alt="Prototype" style="zoom: 50%;"/> 
+
 ## Components
 
 The components used for the prototype are:
@@ -143,6 +145,7 @@ The prototype consists of two electronics assemblies connected via QWIIC/STEMMA 
 - [ ] Connect the temperature sensor power and ground to the 3.3V and GND
 - [ ] Connect the temperature sensor output to GPIO16
 
+<img src="images/electronic.jpg" alt="electronics" />
 ### Control electronics
 
 The Control electronics is a standalone device connected to the Main electronics via a QWIIC/STEMMA QT cable. All components on this device communicate with the ESP32-S3 over the shared I2C bus (GPIO1/GPIO2).
