@@ -23,6 +23,8 @@ MorpheusHypnoLight/
 | [HardwarePrototype](Hardware/prototype/doc/HardwarePrototype.md) | Bill of materials, power supply, power budget, thermal design, ESP32-S3 pinout, wiring, main/control electronics, enclosure |
 | [FirmwareArchitecture](firmware/doc/FirmwareArchitecture.md) | Firmware layout, component responsibilities, data flow, build/flash instructions |
 | [SoftwareSetup](firmware/doc/SoftwareSetup.md)               | Step-by-step installation of ESP-IDF, VS Code extension, and Hello World flash |
+| MPHCore                                                      |                                                              |
+| MPHEditor App                                                |                                                              |
 
 ## Quick Start
 
@@ -50,7 +52,7 @@ MorpheusHypnoLight/
 
 ## Status
 
-This project is currently in the **hardware prototype and firmware architecture** phase. The specification and hardware documentation are in place; the firmware is under development. Once the prototype is validated, a dedicated `HardwarePCB.md` document will cover the final PCB design and production files.
+The **hardware prototype and firmware architecture** and the **Net Maui application** are alpha completed. Once the prototype is validated, a dedicated `HardwarePCB.md` document will cover the final PCB design and production files.
 
 ## License
 
