@@ -21,17 +21,17 @@ MorpheusHypnoLight/
 | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | [MHLSpecification](doc/MHLSpecification.md)                  | Project objectives, features, LED architecture, oscillator design, sequence engine, real-time mode |
 | [HardwarePrototype](Hardware/prototype/doc/HardwarePrototype.md) | Bill of materials, power supply, power budget, thermal design, ESP32-S3 pinout, wiring, main/control electronics, enclosure |
-| [FirmwareArchitecture](Firmware/doc/FirmwareArchitecture.md) | Firmware layout, component responsibilities, data flow, build/flash instructions |
-| [SoftwareSetup](Firmware/doc/SoftwareSetup.md)               | Step-by-step installation of ESP-IDF, VS Code extension, and Hello World flash |
+| [FirmwareArchitecture](firmware/doc/FirmwareArchitecture.md) | Firmware layout, component responsibilities, data flow, build/flash instructions |
+| [SoftwareSetup](firmware/doc/SoftwareSetup.md)               | Step-by-step installation of ESP-IDF, VS Code extension, and Hello World flash |
 
 ## Quick Start
 
 1. Set up the development environment: follow [SoftwareSetup](Firmware/doc/SoftwareSetup.md).
 2. Review the hardware prototype: [HardwarePrototype](Hardware/prototype/doc/HardwarePrototype.md).
-3. Build and flash the firmware from the `Firmware/` directory:
+3. Build and flash the firmware from the `firmware/` directory:
 
    ```bash
-   cd Firmware
+   cd firmware
    idf.py set-target esp32s3
    idf.py build
    idf.py -p PORT flash monitor
