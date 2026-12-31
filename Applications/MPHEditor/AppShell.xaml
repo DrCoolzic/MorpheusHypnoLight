@@ -5,7 +5,7 @@
        x:Class="MPHEditor.AppShell">
 
     <FlyoutItem Title="Home">
-        <ShellContent Title="Morpheus Hypno"
+        <ShellContent Title="Morpheus HypnoLight Editor"
                       ContentTemplate="{DataTemplate pages:MainPage}"
                       Route="MainPage" />
     </FlyoutItem>

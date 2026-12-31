@@ -1,105 +1,83 @@
-# Morpheus Editor
+# Morpheus HypnoLight Editor
 
-## Présentation et avantages
+## Overview
 
-### Vision d'ensemble
+The Morpheus HypnoLight Project is an ecosystem consisting of the Morpheus HypnoLight Editor application, and the Morpheus HypnoLight Device.
+The objective of this project is presented in the [Objective section.](../../../doc/MHLSpecification.md#objective)
 
-Le Morpheus Editor révolutionne l'expérience de la Dream Machine en offrant une plateforme complète, intuitive et puissante pour créer, modifier et jouer des séquences de stimulation lumineuse. Cette application multi-plateforme transforme votre appareil en un studio de création professionnel pour l'exploration de la conscience.
+The Morpheus HypnoLight Editor offers a comprehensive, intuitive, and powerful platform for creating, editing, and playing light stimulation sequences for the HypnoLight. This cross-platform application transforms your device into a professional creative studio for exploring consciousness.
 
-### Pourquoi choisir Morpheus Editor
+### 🌟 Technological Innovation
 
-#### 🌟 Innovation technologique
+- **Flexible Playback**: Play, Pause, and Resume at any point in a sequence
+- **Cross-platform**: Works seamlessly on Android, iOS, Windows, and macOS
+- **Responsive interface**: Automatically adapts to your screen (smartphone, tablet, computer)
 
-- **Liberté de positionnement** : Lire, Éditer, Mettre en pause, Reprendre à n'importe quel emplacement dans une séquence
-- **Multi-plateforme** : Fonctionne parfaitement sur Android, iOS, Windows et macOS
-- **Interface adaptative** : S'adapte automatiquement à votre écran (smartphone, tablette, ordinateur)
-- **Synchronisation automatique** : Vos séquences sont toujours à jour sur tous vos appareils
+### 🎯 Ease of Use
 
-#### 🎯 Simplicité d'utilisation
+- **Instant Start**: Automatically connects to your HypnoLight
+- **Gesture Controls**: Intuitive swipes on your phone for quick navigation
+- **Real-Time Preview**: See your changes instantly
 
-- **Démarrage immédiat** : Connexion automatique à votre Dream Machine
-- **Contrôles gestuels** : Balayages intuitifs sur mobile pour naviguer rapidement
-- **Visualisation en temps réel** : Testez vos modifications instantanément
+### 🛠️ Professional Tools
 
-#### 🌍 Expérience internationale
+- **Advanced Visual Editor**: Graphical timeline with audio waveform; meta data editing. Add, delete, and trim segments of a sequence.
+- **Random Generators**: Allows you to quickly test settings within predefined ranges.
+- **Real-time Parameters**: Ideal for exploring complex settings
+- **Fine-Tuning Parameters**: Precise control over parameters
 
-- **Séquences bilingues** : Basculez automatiquement entre français et anglais
-- **Descriptions contextuelles** : Chaque séquence est documentée et catégorisée
-- **Audio adaptatif** : La bande sonore change selon la langue sélectionnée
+## The HynoLight: A Reminder of How It Works
 
-#### 🛠️ Outils professionnels
+The HynoLight uses programmed flashes of light to induce altered states of consciousness. Inspired by the work of Brion Gysin and Ian Sommerville, it stimulates the optic nerve and the visual cortex through precisely controlled stroboscopic effects, promoting relaxation, meditation, and inner exploration.
 
-- **Éditeur visuel avancé** : Timeline graphique avec forme d'onde audio, édition des méta informations. Ajout, suppression, découpage des étapes d'une séquence.
-- **Générateurs aléatoires** : Permet de tester rapidement des réglages dans des plages prédéfinies.
-- **Paramètres temps réel** : Idéal pour explorer des réglages complexes
-- **Paramètres fins** : Contrôle précis des paramètres
+Before describing the Morpheus HynoLight Editor program, let's briefly review how the HynoLight works.
 
-### La Dream Machine : Rappel du principe
+### Contents of a Sequence
 
-La Dream Machine de Dream Machine Tech utilise des flashs lumineux programmés pour induire des états modifiés de conscience. Inspirée des travaux de Brion Gysin et Ian Sommerville, elle stimule le nerf optique et le cortex visuel par des effets stroboscopiques précisément contrôlés, favorisant la relaxation, la méditation et l'exploration intérieure.
+The HynoLight is controlled by **sequences** defined by: a name, a duration, a set of steps used to control oscillators, documentation metadata, and, optionally, audio tracks. Each step in the sequence is defined by: its duration and the settings for the five oscillators.
 
-## Fonctionnement de la Dream Machine
+### How Oscillators Work
 
-Avant de décrire le programme Morpheus Editor nous allons rappeler rapidement le fonctionnement de la Dream machine.
+The HypnoLight has 5 main oscillators that generate square-wave signals to control 5 groups of LEDs.
 
-### Contenu d'une Séquence
+<img src="../../../doc/images/LED Control.png" alt="Led Control" style="zoom:80%;" align="left"/>
 
-La Dream Machine est pilotée par des **séquences** définies par : un nom, une durée, un ensemble d'étapes (steps) qui permettent de commander des oscillateurs, des méta-data de documentation, et éventuellement des pistes audios. Chaque step de la séquence est défini par : sa durée et les paramètres de réglage des quatre oscillateurs.
+[This section](../../../doc/MHLSpecification.md#led-control-architecture) describes the LED control architecture.
 
-### Fonctionnement des oscillateurs
+Each oscillator includes:
 
-![Diagramme des oscillateurs](images/image1.png){width="12cm"}
+- A frequency generator: It controls the waveform, which can be a square, triangular, or sinusoidal signal. It also controls the frequency, duty cycle, and phase of the generated signal.
 
-Chaque oscillateur génère un signal rectangulaire contrôlant un ou plusieurs groupes de LED.
+- A brightness modulator: which controls the brightness of the LEDs using a brightness signal
+  
 
-Chaque oscillateur comprend :
+<img src="../../../doc/images/oscillator.png" alt="Led Control" style="zoom:80%;" align="left"/>
 
-- Générateur d'impulsions : Signal rectangulaire de base
-- Modulateurs linéaires : Contrôle fréquence et facteur de forme
-- Modulateur de luminosité : Contrôle d'amplitude
+Control signals (frequency, duty cycle, brightness) are generated by **modulators** that operate in *static*, *linear*, or *LFO* (low-frequency oscillator) modes; their operation is explained in the [Control Parameters section](../../../doc/MHLSpecification.md#parameter-control-modes) 
 
-Pour chaque step de la séquence, on doit définir sa durée ainsi que les paramètres pour chaque oscillateur. Les paramètres des oscillateurs sont les suivants :
+For each step in the sequence, you must define its duration as well as the parameters for each oscillator. The oscillator parameters are described in [step definition](../../../doc/MHLSpecification.md#step-definition) 
 
-- La **fréquence** au début et à la fin du step
-- Le **facteur de forme** au début et à la fin du step
-- La **luminosité** au début et à la fin du step
-- Les groupes de **LED**s utilisés
+### Group of LEDs
 
-### Groupe de LEDs
+The LED layout is described in [LED PCB](../../../doc/MHLSpecification.md#led-pcb)
 
-![Diagramme des groupe de LEDs](images/image2.png)
+<img src="../../../doc/images/pcbled2.png" alt="Led Control" style="zoom:60%;" />
 
-#### Groupes centraux (A)
+## Data Organization in the Morpheus Ecosystem
 
-- A1 : LED centrale unique
-- A2 : 4 LED en carré autour du centre
-- A4 : 2 LED verticales (haut-bas)
-- A5 : 2 LED horizontales (gauche-droite)
+The basic element used to control the HynoLight is the **Sequence**. It contains all the information needed to control the HynoLight’s LEDs, as well as the sequence’s metadata (documentation, level, etc.) and, optionally, audio tracks.
 
-#### Groupes périphériques (B)
+In Morpheus, sequences are grouped into Collections (libraries) based on various themes or origins. 
 
-- B1, B2, B3, B4 : 4 triangles de 3 LED chacun
+The organization of the file system used by MPHEditor is described in [MPH File System](mph_file_system.md)
 
-**Règle importante** : Un groupe de LED ne peut être assigné qu'à un seul oscillateur à la fois.
+## How the Morpheus HypnoLight Editor Works
 
-Notez que pour des raisons historiques les groupes A3 et B5 ne doivent pas être utilisés.
-
-## Organisation des données dans l'écosystème Morpheus
-
-L'élément de base qui permet de commander la Dream Machine est la Séquence. Elle contient toutes les informations nécessaires au pilotage des LED de la Dream machine mais également les métadonnées de la séquence (documentation, niveau...) et éventuellement des pistes sonores.
-
-Dans Morpheus, les séquences sont regroupées en Programmes (bibliothèques) sur des thèmes ou des origines variés. Il existe deux programmes particuliers :
-
-- Un programme appelé « Sessions » qui contient les séquences de base de la Dream Machine.
-- Un programme appelé « Playlist » qui contient les séquences favorites de l'utilisateur. Nous verrons plus loin comment cette playlist est maintenue par l'utilisateur.
-
-## Détail de fonctionnement du Morpheus Editor
-
-Le programme comporte plusieurs pages que nous allons détailler.
+The program consists of several pages, which we will describe in detail.
 
 ![Le Menu "hamburger"](images/image3.png){height="6cm"}
 
-Pour naviguer entre les pages, cliquez sur le menu « hamburger » (trois barres) en haut à gauche et choisissez la page souhaitée (Home, Account, Download, Settings, Realtime Drive).
+Pour naviguer entre les pages, cliquez sur le menu « hamburger » (trois barres) en haut à gauche et choisissez la page souhaitée (Home, Realtime Editor, Settings).
 
 Au démarrage vous êtes sur la page d'accueil (Home)
 
@@ -124,9 +102,9 @@ Au lancement, vous accédez à **un tableau de bord intuitif** qui centralise to
 - **Une zone d'indicateurs**
   - Statut de la synchronisation avec le serveur de séquence
   - Sélection de la langue
-  - Statut de connexion à la Dream Machine
+  - Statut de connexion à la HynoLight
 
-Grâce à cette organisation claire et à ces fonctionnalités avancées, la page d'accueil devient un véritable tableau de bord interactif, permettant à chacun de gérer, personnaliser et explorer facilement l'ensemble de ses séquences pour tirer le meilleur parti de la Dream Machine.
+Grâce à cette organisation claire et à ces fonctionnalités avancées, la page d'accueil devient un véritable tableau de bord interactif, permettant à chacun de gérer, personnaliser et explorer facilement l'ensemble de ses séquences pour tirer le meilleur parti de la HynoLight.
 
 Nous allons maintenant détailler chacune des sections de cette page.
 
@@ -206,7 +184,7 @@ On trouve ensuite trois indicateurs :
   🟡 **Jaune** : Mise à jour disponible
 
 - On trouve ensuite un drapeau qui permet de sélectionner la langue utilisée par l'application. Pour le moment seules les langues **Français** et **Anglais** sont disponibles mais l'application est conçue pour supporter d'autres langues. Noter qu'il existe des séquences qui disposent d'un audio en Français et en Anglais (**séquence bilingue**). Dans ce cas non seulement le texte de description est choisi en fonction de la langue sélectionnée *mais la bande son est également sélectionnée en fonction de la langue.*
-- Le troisième indicateur vous signale si vous êtes connecté en Bluetooth à la Dream Machine. Si l'application n'arrive pas à se connecter à la Dream Machine elle réessaie régulièrement à se connecter sans que vous n'ayez rien à faire. Il suffit donc d'allumer votre lampe quand vous êtes prêt et la connexion se fera automatiquement
+- Le troisième indicateur vous signale si vous êtes connecté en Bluetooth à la HynoLight. Si l'application n'arrive pas à se connecter à la HynoLight elle réessaie régulièrement à se connecter sans que vous n'ayez rien à faire. Il suffit donc d'allumer votre lampe quand vous êtes prêt et la connexion se fera automatiquement
 
 ### Page d'édition des séquences
 
@@ -216,7 +194,7 @@ Cette page est le cœur de Morpheus Editor car c'est là qu'il est possible de m
 
 #### Paramètres des 4 oscillateurs
 
-La Dream Machine possède 4 Oscillateurs numérotés de 0 à 3 qui sont visualisés en haut de la page d'édition. Notez que chaque oscillateur est entouré par une bordure de couleur. Cette même couleur est utilisée pour visualiser les groupes de LED utilisés par chaque oscillateur.
+La HynoLight possède 4 Oscillateurs numérotés de 0 à 3 qui sont visualisés en haut de la page d'édition. Notez que chaque oscillateur est entouré par une bordure de couleur. Cette même couleur est utilisée pour visualiser les groupes de LED utilisés par chaque oscillateur.
 
 ![Paramètres des oscillateurs](images/image14.png)
 
@@ -283,9 +261,9 @@ On a une première section pour contrôler la lecture de la séquence :
 - Le bouton suivant permet de lancer la lecture de la séquence à la position où se trouve actuellement le curseur. Dès que la lecture de séquences est activée le bouton se transforme en bouton pause qui permet à tout instant de mettre la lecture de la séquence en pause. La mise en pause arrête bien entendu le son mais cela produit également l'extinction des LED. Un nouvel appui sur ce bouton relance la lecture de la séquence **exactement à l'endroit** où il avait été mis en pause.
 - Le champ suivant indique la position du curseur de lecture en minutes, secondes, et dixièmes de secondes.
 - Le champ suivant indique la valeur courante des différents paramètres pour les différents oscillateurs. Dans cet exemple l'oscillateur 0 a une fréquence de 7.7 Hz, une luminosité de 39 et un facteur de forme de 22, l'oscillateur 1 a une fréquence de 8.3 Hz, une luminosité de 34 et un facteur de forme de 20, ... ![oscillators values](images/image19.png){width=9cm}
-- On trouve ensuite un curseur qui permet de régler la luminosité globale de la Dream machine. Par défaut ce curseur se trouve à une valeur de 80%.
+- On trouve ensuite un curseur qui permet de régler la luminosité globale de la HynoLight. Par défaut ce curseur se trouve à une valeur de 80%.
 - On trouve ensuite un bouton drapeau qui permet de changer la langue.
-- Et enfin on trouve un indicateur pour signaler si la Dream Machine est connectée ou non. Si l'icône de la Dream machine est barrée d'un trait noir cela indique que vous n'êtes pas connecté et dans ce cas vous voyez un indicateur d'activité qui vous montre que le programme est en cours de recherche de la Dream Machine.
+- Et enfin on trouve un indicateur pour signaler si la HynoLight est connectée ou non. Si l'icône de la HynoLight est barrée d'un trait noir cela indique que vous n'êtes pas connecté et dans ce cas vous voyez un indicateur d'activité qui vous montre que le programme est en cours de recherche de la HynoLight.
 
 #### Indicateur des groupes de LED utilisés
 
@@ -387,7 +365,7 @@ En dessous de cette section on trouve :
 
 - Un commutateur qui vous permet de choisir si vous souhaitez ou non entendre la piste audio.
 - Un indicateur qui confirme ce choix
-- Un curseur qui permet de régler la **luminosité globale** de la Dream Machine (entre 0 et 100%)
+- Un curseur qui permet de régler la **luminosité globale** de la HynoLight (entre 0 et 100%)
 - Un curseur de position qui vous permet soit de visualiser la progression de la lecture dans la séquence, soit de positionner la lecture à n'importe quel endroit de la séquence. En mode lecture, le curseur avance au fur et à mesure, mais vous pouvez cliquer à tout moment n'importe où sur le curseur pour forcer la reprise de la lecture à partir de ce point.
 
 ![Contrôle de lecture](images/image29.png)
@@ -399,7 +377,7 @@ La dernière ligne comporte les boutons et indicateur suivants :
 - Puis l'on trouve le bouton **lecture** qui permet de lancer la lecture de la séquence. Dès que la lecture a commencé le bouton **lecture** se transforme en un bouton **pause** qui permet de mettre la séquence en pause. Il est alors possible de reprendre la lecture de la séquence là où elle avait été mise en pause. Mais il est également possible de démarrer ou de reprendre une séquence à n'importe quel endroit que l'on veut en positionnant le curseur de position.
 - On trouve ensuite le bouton stop qui arrête la lecture de la séquence et qui repositionne le curseur à zéro.
 - On trouve ensuite le bouton de sélection de langue. Si la séquence est bilingue la piste correspondante à la langue sélectionnée sera utilisée. Cela permet de passer rapidement d'une version anglaise à une version française directement depuis la page de lecture.
-- On trouve enfin un indicateur de connexion à la Dream Machine. Il est bien sûr recommandé de lancer la lecture lorsque la Dream Machine est connectée mais il est néanmoins possible de lancer la lecture sans connexion auquel cas vous n'aurez évidemment que l'audio.
+- On trouve enfin un indicateur de connexion à la HynoLight. Il est bien sûr recommandé de lancer la lecture lorsque la HynoLight est connectée mais il est néanmoins possible de lancer la lecture sans connexion auquel cas vous n'aurez évidemment que l'audio.
 
 Lorsque la séquence est en cours de lecture ou en pause la section de description change complètement pour être remplacée par la fenêtre suivante :
 
@@ -413,7 +391,7 @@ Dans cette section on trouve alors les informations suivantes :
 - Le temps restant avant la fin de la séquence
 - La fréquence utilisée par les différents oscillateurs.
 
-Lorsque vous utilisez vous-même la Dream Machine, ces informations ne présentent que peu d'intérêt, car à ce moment-là, vous avez probablement les yeux fermés. Mais ces informations sont utiles pour un praticien qui mène une séance avec un client.
+Lorsque vous utilisez vous-même la HynoLight, ces informations ne présentent que peu d'intérêt, car à ce moment-là, vous avez probablement les yeux fermés. Mais ces informations sont utiles pour un praticien qui mène une séance avec un client.
 
 ### Page d'authentification
 
@@ -442,16 +420,16 @@ Morpheus Editor mémorise les programmes qui vous intéressent et donc lorsque v
 
 Le programme « sessions » est particulier car il est toujours sélectionné. Les programmes non cochés seront ignorés lors de la comparaison des bases de données.
 
-### Page de pilotage en temps réel de la Dream Machine
+### Page de pilotage en temps réel de la HynoLight
 
 ![Page de commande en temps réel](images/image35.png){width="6.3in" height="3.28125in"}
 
-Cette page permet de piloter en temps réel la Dream Machine. Ceci est donc très utile lorsque l'on veut tester des fréquences particulières ou des associations d'oscillateur.
+Cette page permet de piloter en temps réel la HynoLight. Ceci est donc très utile lorsque l'on veut tester des fréquences particulières ou des associations d'oscillateur.
 
 La page comporte les champs suivants :
 
 - Les 4 panneaux d'oscillateurs : Chaque panneau présente les sélecteurs de LED de l'oscillateur, trois curseurs (Frequency, Brightness, Duty) et un interrupteur On/Off. Une bordure colorée plus épaisse vous permet de savoir quel oscillateur est actuellement sélectionné. ![oscillator panels](images/image36.png)
-- La barre de status global : Un curseur de luminosité principal, des boutons Démarrer / Arrêter, une icône de connexion à la Dream Machine et une icône de manette de jeu qui devient verte lorsqu'une manette est connectée (rouge non connecté). ![global bar](images/image37.png)
+- La barre de status global : Un curseur de luminosité principal, des boutons Démarrer / Arrêter, une icône de connexion à la HynoLight et une icône de manette de jeu qui devient verte lorsqu'une manette est connectée (rouge non connecté). ![global bar](images/image37.png)
 - Le visualiseur de LED : Un cercle de points qui reflète les LED actives. Les LED actives prennent la couleur de l'oscillateur ; les LED inactives sont grises.
 ![realtime led](images/image38.png)
 
@@ -508,7 +486,7 @@ Bien sûr, vous pouvez toujours utiliser votre souris ou votre écran tactile po
 
 #### Indicateurs d'état
 
-- Icône Dream Machine : Indique l'état de la connexion au matériel Dream Machine.
+- Icône HynoLight : Indique l'état de la connexion au matériel HynoLight.
 - Icône Gamepad : Rouge lorsqu'aucune manette n'est connectée, vert lorsqu'une manette est connectée.
 
 #### Visualiseur de LED
